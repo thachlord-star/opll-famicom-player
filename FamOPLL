@@ -1,0 +1,3328 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title> FamOPLL </title>
+<style>
+  :root { --bg:#0d0f14; --panel:#161a22; --edge:#262c38; --txt:#c8d2e0; --dim:#6b7687; --acc:#e0a34a; --led:#5ad06e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--txt); font:14px/1.5 "Segoe UI",system-ui,sans-serif; padding:18px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  h1 { font-size:19px; letter-spacing:1px; color:var(--acc); font-weight:600; }
+  h1 small { color:var(--dim); font-weight:400; font-size:12px; margin-left:10px; }
+  .panel { background:var(--panel); border:1px solid var(--edge); border-radius:10px; padding:14px 18px; width:min(880px,96vw); }
+  .row { display:flex; flex-wrap:wrap; gap:18px; align-items:center; }
+  label { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:3px; }
+  select,input[type=range],input[type=text] { background:#0a0c10; color:var(--txt); border:1px solid var(--edge); border-radius:6px; padding:5px 8px; font:13px monospace; }
+  input[type=range]{ padding:0; width:110px; }
+  #power { background:var(--acc); color:#141414; border:0; border-radius:6px; padding:8px 22px; font-weight:700; cursor:pointer; letter-spacing:1px; }
+  #power.on { background:var(--led); }
+  #kb { position:relative; height:150px; user-select:none; touch-action:none; }
+  .keyboard-panel { overflow-x:auto; }
+  .wk,.bk { position:absolute; top:0; border-radius:0 0 5px 5px; cursor:pointer; }
+  .wk { width:44px; height:150px; background:linear-gradient(#f2f2f0,#d9d9d4); border:1px solid #999; z-index:1; }
+  .bk { width:27px; height:92px; background:linear-gradient(#3a3a3d,#111); border:1px solid #000; z-index:2; }
+  .wk.on { background:#e8c17a; } .bk.on { background:#a5762e; }
+  .hint { position:absolute; bottom:6px; width:100%; text-align:center; font:10px monospace; color:#666; pointer-events:none; }
+  .bk .hint { color:#aaa; }
+  #custom { display:none; }
+  #custom.show { display:block; }
+  .bytes { display:flex; gap:8px; flex-wrap:wrap; }
+  .bytes input { width:52px; text-align:center; }
+  #scope, .ch-scope canvas {
+    width:100%; height:70px; background:#07090c; border-radius:6px; display:block;
+  }
+  .scope-head {
+    color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:1px;
+    margin-bottom:6px;
+  }
+  .scope-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+  }
+  @media (max-width:760px) {
+    .scope-grid { grid-template-columns:1fr; }
+  }
+  .ch-scope .scope-head {
+    display:flex; justify-content:space-between; align-items:baseline;
+  }
+  .ch-scope .scope-head span { color:var(--acc); font-family:monospace; letter-spacing:0; text-transform:none; }
+  .foot { color:var(--dim); font-size:11px; }
+  b.k { color:var(--acc); font-family:monospace; }
+  button.mini {
+    background:#0a0c10;
+    color:var(--txt);
+    border:1px solid var(--edge);
+    border-radius:6px;
+    padding:7px 13px;
+    font-weight:700;
+    cursor:pointer;
+    letter-spacing:.5px;
+  }
+  button.mini:disabled {
+    opacity:.45;
+    cursor:not-allowed;
+  }
+  input[type=file] {
+    color:var(--txt);
+    font:12px monospace;
+    max-width:220px;
+  }
+  #midiStatus {
+    color:var(--dim);
+    font:12px monospace;
+    min-width:220px;
+  }
+  .inlineCheck {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    color:var(--dim);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+  }
+
+</style>
+</head>
+<body>
+<h1> FamOPLL </h1>
+
+<div class="panel row">
+  <button id="power" class="on">RUNNING</button>
+  <div><label>Instrument</label><select id="inst"><option value="0">0 · Custom (RAM patch)</option><option value="1">1 · Violin</option><option value="2">2 · Guitar</option><option value="3" selected="selected">3 · Piano</option><option value="4">4 · Flute</option><option value="5">5 · Clarinet</option><option value="6">6 · Oboe</option><option value="7">7 · Trumpet</option><option value="8">8 · Organ</option><option value="9">9 · Horn</option><option value="10">10 · Synthesizer</option><option value="11">11 · Harpsichord</option><option value="12">12 · Vibraphone</option><option value="13">13 · Synth Bass</option><option value="14">14 · Acoustic Bass</option><option value="15">15 · Electric Guitar</option></select></div>
+  <div><label>Octave</label><select id="oct"><option>1</option><option>2</option><option>3</option><option selected="selected">4</option><option>5</option><option>6</option></select></div>
+  <div><label>Vol attn</label><input type="range" id="vol" min="0" max="15" value="0"></div>
+  <div><label>SUS bit</label><input type="checkbox" id="sus" checked="checked"></div>
+  <label class="inlineCheck">
+    <input type="checkbox" id="rhythmEnable" checked="checked">
+    Rhythm mode
+  </label>
+  <div><label>Master</label><input type="range" id="gain" min="0" max="100" value="40"></div>
+</div>
+
+<div class="panel row">
+  <div>
+    <label>MIDI Import</label>
+    <input type="file" id="midiFile" accept=".mid,.midi,audio/midi,audio/x-midi">
+  </div>
+
+  <button class="mini" id="midiPlay" disabled="disabled">PLAY MIDI</button>
+  <button class="mini" id="midiStop">STOP</button>
+
+  <div>
+    <label>Speed</label>
+    <input type="range" id="midiSpeed" min="25" max="200" value="100">
+  </div>
+
+  <div>
+    <label>&nbsp;</label>
+    <span id="midiSpeedText">100%</span>
+  </div>
+
+  <label class="inlineCheck">
+    <input type="checkbox" id="midiLoop" checked="checked">
+    Loop
+  </label>
+
+  <div id="midiStatus">Playing 7303/14666 events · loop ×2</div>
+</div>
+
+<div class="panel keyboard-panel"><div id="kb" style="width: 675px; margin: 0px auto;"><div class="wk" style="left: 0px;" data-s="0"><div class="hint">Z</div></div><div class="bk" style="left: 31px;" data-s="1"><div class="hint">S</div></div><div class="wk" style="left: 45px;" data-s="2"><div class="hint">X</div></div><div class="bk" style="left: 76px;" data-s="3"><div class="hint">D</div></div><div class="wk" style="left: 90px;" data-s="4"><div class="hint">C</div></div><div class="wk" style="left: 135px;" data-s="5"><div class="hint">V</div></div><div class="bk" style="left: 166px;" data-s="6"><div class="hint">G</div></div><div class="wk" style="left: 180px;" data-s="7"><div class="hint">B</div></div><div class="bk" style="left: 211px;" data-s="8"><div class="hint">H</div></div><div class="wk" style="left: 225px;" data-s="9"><div class="hint">N</div></div><div class="bk on" style="left: 256px;" data-s="10"><div class="hint">J</div></div><div class="wk" style="left: 270px;" data-s="11"><div class="hint">M</div></div><div class="wk on" style="left: 315px;" data-s="12"><div class="hint">Q</div></div><div class="bk" style="left: 346px;" data-s="13"><div class="hint">2</div></div><div class="wk" style="left: 360px;" data-s="14"><div class="hint">W</div></div><div class="bk" style="left: 391px;" data-s="15"><div class="hint">3</div></div><div class="wk" style="left: 405px;" data-s="16"><div class="hint">E</div></div><div class="wk" style="left: 450px;" data-s="17"><div class="hint">R</div></div><div class="bk" style="left: 481px;" data-s="18"><div class="hint">5</div></div><div class="wk" style="left: 495px;" data-s="19"><div class="hint">T</div></div><div class="bk" style="left: 526px;" data-s="20"><div class="hint">6</div></div><div class="wk" style="left: 540px;" data-s="21"><div class="hint">Y</div></div><div class="bk on" style="left: 571px;" data-s="22"><div class="hint">7</div></div><div class="wk" style="left: 585px;" data-s="23"><div class="hint">U</div></div><div class="wk" style="left: 630px;" data-s="24"><div class="hint">I</div></div></div></div>
+
+<div class="panel" id="custom">
+  <label>Custom RAM patch — registers $00–$07 (hex). Selected when instrument = 0.</label>
+  <div class="bytes" id="bytes"><div><label>$00</label><input type="text" value="21"></div><div><label>$01</label><input type="text" value="21"></div><div><label>$02</label><input type="text" value="10"></div><div><label>$03</label><input type="text" value="07"></div><div><label>$04</label><input type="text" value="F4"></div><div><label>$05</label><input type="text" value="F2"></div><div><label>$06</label><input type="text" value="22"></div><div><label>$07</label><input type="text" value="26"></div></div>
+</div>
+
+<div class="panel">
+  <div class="scope-head">Master mix · corrscope</div>
+  <canvas id="scope" width="840" height="70"></canvas>
+</div>
+
+<div class="panel">
+  <div class="scope-head">Channel feeds · corrscope (CH0–CH8)</div>
+  <div class="scope-grid" id="chScopes"><div class="ch-scope"><div class="scope-head"><span style="color:#5ad06e">CH0</span><span style="color:var(--dim);font-size:10px">reg $10/$20/$30</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#5ab8d0">CH1</span><span style="color:var(--dim);font-size:10px">reg $11/$21/$31</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#d0b85a">CH2</span><span style="color:var(--dim);font-size:10px">reg $12/$22/$32</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#d05a8a">CH3</span><span style="color:var(--dim);font-size:10px">reg $13/$23/$33</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#8a5ad0">CH4</span><span style="color:var(--dim);font-size:10px">reg $14/$24/$34</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#5ad0b0">CH5</span><span style="color:var(--dim);font-size:10px">reg $15/$25/$35</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#d07a5a">CH6 / BD</span><span style="color:var(--dim);font-size:10px">reg $16/$26/$36</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#7ad05a">CH7 / HH+SD</span><span style="color:var(--dim);font-size:10px">reg $17/$27/$37</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#d05ad0">CH8 / TOM+CY</span><span style="color:var(--dim);font-size:10px">reg $18/$28/$38</span></div><canvas width="840" height="70"></canvas></div></div>
+</div>
+
+<div class="panel row">
+  <label class="inlineCheck">
+    <input type="checkbox" id="apuEnable" checked="checked">
+    2A03
+  </label>
+  <div>
+    <label>2A03 Mix</label>
+    <input type="range" id="apuGain" min="0" max="100" value="26">
+  </div>
+  <div>
+    <label>Pulse duty</label>
+    <select id="apuDuty">
+      <option value="0">12.5%</option>
+      <option value="1">25%</option>
+      <option value="2">50%</option>
+      <option value="3" selected="selected">75%</option>
+    </select>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="scope-head">2A03 APU feeds · corrscope (P1/P2/TRI/NOISE/DMC)</div>
+  <div class="scope-grid" id="apuScopes"><div class="ch-scope"><div class="scope-head"><span style="color:#e0a34a">P1</span><span style="color:var(--dim);font-size:10px">2A03 DAC</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#5ad06e">P2</span><span style="color:var(--dim);font-size:10px">2A03 DAC</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#5ab8d0">TRI</span><span style="color:var(--dim);font-size:10px">2A03 DAC</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#d05a8a">NOISE</span><span style="color:var(--dim);font-size:10px">2A03 DAC</span></div><canvas width="840" height="70"></canvas></div><div class="ch-scope"><div class="scope-head"><span style="color:#d0b85a">DMC</span><span style="color:var(--dim);font-size:10px">2A03 DAC</span></div><canvas width="840" height="70"></canvas></div></div>
+</div>
+
+<div class="foot">Keys: <b class="k">Z S X D C V G B H N J M , L .</b> lower octave · <b class="k">Q 2 W 3 E R 5 T 6 Y 7 U I</b> upper octave.
+</div>
+
+<script>
+"use strict";
+/* ================= Nuked-OPLL YM2413 core — full OPLL port ================= */
+const logsinrom = new Uint16Array([
+0x859,0x6c3,0x607,0x58b,0x52e,0x4e4,0x4a6,0x471,0x443,0x41a,0x3f5,0x3d3,0x3b5,0x398,0x37e,0x365,
+0x34e,0x339,0x324,0x311,0x2ff,0x2ed,0x2dc,0x2cd,0x2bd,0x2af,0x2a0,0x293,0x286,0x279,0x26d,0x261,
+0x256,0x24b,0x240,0x236,0x22c,0x222,0x218,0x20f,0x206,0x1fd,0x1f5,0x1ec,0x1e4,0x1dc,0x1d4,0x1cd,
+0x1c5,0x1be,0x1b7,0x1b0,0x1a9,0x1a2,0x19b,0x195,0x18f,0x188,0x182,0x17c,0x177,0x171,0x16b,0x166,
+0x160,0x15b,0x155,0x150,0x14b,0x146,0x141,0x13c,0x137,0x133,0x12e,0x129,0x125,0x121,0x11c,0x118,
+0x114,0x10f,0x10b,0x107,0x103,0x0ff,0x0fb,0x0f8,0x0f4,0x0f0,0x0ec,0x0e9,0x0e5,0x0e2,0x0de,0x0db,
+0x0d7,0x0d4,0x0d1,0x0cd,0x0ca,0x0c7,0x0c4,0x0c1,0x0be,0x0bb,0x0b8,0x0b5,0x0b2,0x0af,0x0ac,0x0a9,
+0x0a7,0x0a4,0x0a1,0x09f,0x09c,0x099,0x097,0x094,0x092,0x08f,0x08d,0x08a,0x088,0x086,0x083,0x081,
+0x07f,0x07d,0x07a,0x078,0x076,0x074,0x072,0x070,0x06e,0x06c,0x06a,0x068,0x066,0x064,0x062,0x060,
+0x05e,0x05c,0x05b,0x059,0x057,0x055,0x053,0x052,0x050,0x04e,0x04d,0x04b,0x04a,0x048,0x046,0x045,
+0x043,0x042,0x040,0x03f,0x03e,0x03c,0x03b,0x039,0x038,0x037,0x035,0x034,0x033,0x031,0x030,0x02f,
+0x02e,0x02d,0x02b,0x02a,0x029,0x028,0x027,0x026,0x025,0x024,0x023,0x022,0x021,0x020,0x01f,0x01e,
+0x01d,0x01c,0x01b,0x01a,0x019,0x018,0x017,0x017,0x016,0x015,0x014,0x014,0x013,0x012,0x011,0x011,
+0x010,0x00f,0x00f,0x00e,0x00d,0x00d,0x00c,0x00c,0x00b,0x00a,0x00a,0x009,0x009,0x008,0x008,0x007,
+0x007,0x007,0x006,0x006,0x005,0x005,0x005,0x004,0x004,0x004,0x003,0x003,0x003,0x002,0x002,0x002,
+0x002,0x001,0x001,0x001,0x001,0x001,0x001,0x001,0x000,0x000,0x000,0x000,0x000,0x000,0x000,0x000]);
+
+const exprom = new Uint16Array([
+0x7fa,0x7f5,0x7ef,0x7ea,0x7e4,0x7df,0x7da,0x7d4,0x7cf,0x7c9,0x7c4,0x7bf,0x7b9,0x7b4,0x7ae,0x7a9,
+0x7a4,0x79f,0x799,0x794,0x78f,0x78a,0x784,0x77f,0x77a,0x775,0x770,0x76a,0x765,0x760,0x75b,0x756,
+0x751,0x74c,0x747,0x742,0x73d,0x738,0x733,0x72e,0x729,0x724,0x71f,0x71a,0x715,0x710,0x70b,0x706,
+0x702,0x6fd,0x6f8,0x6f3,0x6ee,0x6e9,0x6e5,0x6e0,0x6db,0x6d6,0x6d2,0x6cd,0x6c8,0x6c4,0x6bf,0x6ba,
+0x6b5,0x6b1,0x6ac,0x6a8,0x6a3,0x69e,0x69a,0x695,0x691,0x68c,0x688,0x683,0x67f,0x67a,0x676,0x671,
+0x66d,0x668,0x664,0x65f,0x65b,0x657,0x652,0x64e,0x649,0x645,0x641,0x63c,0x638,0x634,0x630,0x62b,
+0x627,0x623,0x61e,0x61a,0x616,0x612,0x60e,0x609,0x605,0x601,0x5fd,0x5f9,0x5f5,0x5f0,0x5ec,0x5e8,
+0x5e4,0x5e0,0x5dc,0x5d8,0x5d4,0x5d0,0x5cc,0x5c8,0x5c4,0x5c0,0x5bc,0x5b8,0x5b4,0x5b0,0x5ac,0x5a8,
+0x5a4,0x5a0,0x59c,0x599,0x595,0x591,0x58d,0x589,0x585,0x581,0x57e,0x57a,0x576,0x572,0x56f,0x56b,
+0x567,0x563,0x560,0x55c,0x558,0x554,0x551,0x54d,0x549,0x546,0x542,0x53e,0x53b,0x537,0x534,0x530,
+0x52c,0x529,0x525,0x522,0x51e,0x51b,0x517,0x514,0x510,0x50c,0x509,0x506,0x502,0x4ff,0x4fb,0x4f8,
+0x4f4,0x4f1,0x4ed,0x4ea,0x4e7,0x4e3,0x4e0,0x4dc,0x4d9,0x4d6,0x4d2,0x4cf,0x4cc,0x4c8,0x4c5,0x4c2,
+0x4be,0x4bb,0x4b8,0x4b5,0x4b1,0x4ae,0x4ab,0x4a8,0x4a4,0x4a1,0x49e,0x49b,0x498,0x494,0x491,0x48e,
+0x48b,0x488,0x485,0x482,0x47e,0x47b,0x478,0x475,0x472,0x46f,0x46c,0x469,0x466,0x463,0x460,0x45d,
+0x45a,0x457,0x454,0x451,0x44e,0x44b,0x448,0x445,0x442,0x43f,0x43c,0x439,0x436,0x433,0x430,0x42d,
+0x42a,0x428,0x425,0x422,0x41f,0x41c,0x419,0x416,0x414,0x411,0x40e,0x40b,0x408,0x406,0x403,0x400]);
+
+/* patch: tl,dc,dm,fb, am[2],vib[2],et[2],ksr[2],multi[2],ksl[2],ar[2],dr[2],sl[2],rr[2] */
+function P(tl,dc,dm,fb,am,vib,et,ksr,multi,ksl,ar,dr,sl,rr){return{tl,dc,dm,fb,am,vib,et,ksr,multi,ksl,ar,dr,sl,rr};}
+const patch_ym2413 = [ /* 15 melodic + 6 rhythm patches */
+P(0x1e,1,0,0x07,[0,0],[1,1],[1,1],[1,0],[0x01,0x01],[0,0],[0x0d,0x07],[0x00,0x08],[0x00,0x01],[0x00,0x07]),
+P(0x1a,0,1,0x05,[0,0],[0,1],[0,0],[1,0],[0x03,0x01],[0,0],[0x0d,0x0f],[0x08,0x07],[0x02,0x01],[0x03,0x03]),
+P(0x19,0,0,0x00,[0,0],[0,0],[0,0],[1,0],[0x03,0x01],[2,0],[0x0f,0x0c],[0x02,0x04],[0x01,0x02],[0x01,0x03]),
+P(0x0e,0,0,0x07,[0,0],[0,1],[1,1],[1,0],[0x01,0x01],[0,0],[0x0a,0x06],[0x08,0x04],[0x07,0x02],[0x00,0x07]),
+P(0x1e,0,0,0x06,[0,0],[0,0],[1,1],[1,0],[0x02,0x01],[0,0],[0x0e,0x07],[0x00,0x06],[0x00,0x02],[0x00,0x08]),
+P(0x16,0,0,0x05,[0,0],[0,0],[1,1],[1,0],[0x01,0x02],[0,0],[0x0e,0x07],[0x00,0x01],[0x00,0x01],[0x00,0x08]),
+P(0x1d,0,0,0x07,[0,0],[0,1],[1,1],[0,0],[0x01,0x01],[0,0],[0x08,0x08],[0x02,0x01],[0x01,0x00],[0x00,0x07]),
+P(0x2d,1,0,0x04,[0,0],[0,0],[1,1],[0,0],[0x03,0x01],[0,0],[0x0a,0x07],[0x02,0x02],[0x00,0x00],[0x00,0x07]),
+P(0x1b,0,0,0x06,[0,0],[1,1],[1,1],[0,0],[0x01,0x01],[0,0],[0x06,0x06],[0x04,0x05],[0x01,0x01],[0x00,0x07]),
+P(0x0b,1,1,0x00,[0,0],[1,1],[0,1],[0,0],[0x01,0x01],[0,0],[0x08,0x0f],[0x05,0x07],[0x07,0x00],[0x01,0x07]),
+P(0x03,1,0,0x01,[0,0],[0,0],[0,0],[1,0],[0x03,0x01],[2,0],[0x0f,0x0e],[0x0a,0x04],[0x01,0x00],[0x00,0x04]),
+P(0x24,0,0,0x07,[0,1],[0,1],[0,0],[1,0],[0x07,0x01],[0,0],[0x0f,0x0f],[0x08,0x08],[0x02,0x01],[0x02,0x02]),
+P(0x0c,0,0,0x05,[0,0],[1,1],[1,0],[0,1],[0x01,0x00],[0,0],[0x0c,0x0f],[0x02,0x05],[0x02,0x04],[0x00,0x02]),
+P(0x15,0,0,0x03,[0,0],[0,0],[0,0],[0,0],[0x01,0x01],[1,0],[0x0c,0x09],[0x09,0x05],[0x00,0x00],[0x03,0x02]),
+P(0x09,0,0,0x03,[0,0],[1,1],[1,0],[0,0],[0x01,0x01],[2,0],[0x0f,0x0e],[0x01,0x04],[0x04,0x01],[0x00,0x03]),
+P(0x18,0,1,0x07,[0,0],[0,0],[0,0],[0,0],[0x01,0x00],[0,0],[0x0d,0x00],[0x0f,0x00],[0x06,0x00],[0x0a,0x00]),
+P(0x00,0,0,0x00,[0,0],[0,0],[0,0],[0,0],[0x01,0x00],[0,0],[0x0c,0x00],[0x08,0x00],[0x0a,0x00],[0x07,0x00]),
+P(0x00,0,0,0x00,[0,0],[0,0],[0,0],[0,0],[0x05,0x00],[0,0],[0x0f,0x00],[0x08,0x00],[0x05,0x00],[0x09,0x00]),
+P(0x00,0,0,0x00,[0,0],[0,0],[0,0],[0,0],[0x00,0x01],[0,0],[0x00,0x0f],[0x00,0x08],[0x00,0x06],[0x00,0x0d]),
+P(0x00,0,0,0x00,[0,0],[0,0],[0,0],[0,0],[0x00,0x01],[0,0],[0x00,0x0d],[0x00,0x08],[0x00,0x04],[0x00,0x08]),
+P(0x00,0,0,0x00,[0,0],[0,0],[0,0],[0,0],[0x00,0x01],[0,0],[0x00,0x0a],[0x00,0x0a],[0x00,0x05],[0x00,0x05])];
+
+const ch_offset  = [1,2,0,1,2,3,4,5,3,4,5,6,7,8,6,7,8,0];
+const pg_multi   = [1,2,4,6,8,10,12,14,16,18,20,20,24,24,30,30]; /* ×2-scaled multiplier table */
+const eg_stephi  = [[0,0,0,0],[1,0,0,0],[1,0,1,0],[1,1,1,0]];
+const eg_ksltable= [0,32,40,45,48,51,53,55,56,58,59,60,61,62,63,64];
+const se8 = x => (x << 24) >> 24;
+
+function OPLL_Reset(){
+  const c = {
+    cycles:0, write_data:0, write_a:0, write_d:0, write_a_en:0, write_d_en:0,
+    write_fm_address:0, write_fm_data:0, write_mode_address:0, address:0, data:0,
+    eg_counter_state:0, eg_counter_state_prev:0, eg_timer:0, eg_timer_low_lock:0,
+    eg_timer_carry:0, eg_timer_shift:0, eg_timer_shift_lock:0, eg_timer_shift_stop:0,
+    eg_state:new Uint8Array(18).fill(3), eg_level:new Uint8Array(18).fill(0x7f),
+    eg_kon:0, eg_dokon:0, eg_off:0, eg_rate:0, eg_maxrate:0, eg_zerorate:0,
+    eg_inc_lo:0, eg_inc_hi:0, eg_rate_hi:0, eg_sl:0, eg_ksltl:0, eg_out:0x7f, eg_silent:0,
+    pg_out:0, pg_inc:0, pg_phase:new Uint32Array(18), pg_phase_next:0,
+    op_fb1:new Int16Array(9), op_fb2:new Int16Array(9), op_fbsum:0, op_mod:0,
+    op_neg:0, op_logsin:0, op_exp_m:0, op_exp_s:0,
+    ch_out:0, ch_out_hh:0, ch_out_tm:0, ch_out_bd:0, ch_out_sd:0, ch_out_tc:0,
+    lfo_counter:0, lfo_vib_counter:0, lfo_am_counter:0, lfo_am_step:0, lfo_am_dir:0, lfo_am_car:0, lfo_am_out:0,
+    fnum:new Uint16Array(9), block:new Uint8Array(9), kon:new Uint8Array(9), son:new Uint8Array(9),
+    vol:new Uint8Array(9), inst:new Uint8Array(9),
+    rhythm:0x00, testmode:0,
+    patch:P(0,0,0,0,[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]),
+    c_tl:0,c_dc:0,c_dm:0,c_fb:0,c_am:0,c_vib:0,c_et:0,c_ksr:0,c_ksr_freq:0,c_ksl_freq:0,c_ksl_block:0,
+    c_multi:0,c_ksl:0,c_adrr:[0,0,0],c_sl:0,c_fnum:0,c_block:0,
+    rm_enable:0, rm_noise:0, rm_select:6,
+    rm_hh_bit2:0,rm_hh_bit3:0,rm_hh_bit7:0,rm_hh_bit8:0,rm_tc_bit3:0,rm_tc_bit5:0,
+    output_m:0, output_r:0
+  };
+  return c;
+}
+
+function OPLL_Write(c, port, data){
+  c.write_data = data & 0xff;
+  if (port & 1) c.write_d |= 1; else c.write_a |= 1;
+}
+function OPLL_DoIO(c){
+  c.write_a_en = (c.write_a & 3) === 1 ? 1 : 0;
+  c.write_d_en = (c.write_d & 3) === 1 ? 1 : 0;
+  c.write_a = (c.write_a << 1) & 0xff;
+  c.write_d = (c.write_d << 1) & 0xff;
+}
+function OPLL_DoModeWrite(c){
+  if ((c.write_mode_address & 0x10) && c.write_d_en){
+    const slot = c.write_mode_address & 1, d = c.write_data;
+    switch (c.write_mode_address & 0x0f){
+      case 0x00: case 0x01:
+        c.patch.multi[slot]=d&0x0f; c.patch.ksr[slot]=(d>>4)&1; c.patch.et[slot]=(d>>5)&1;
+        c.patch.vib[slot]=(d>>6)&1; c.patch.am[slot]=(d>>7)&1; break;
+      case 0x02: c.patch.ksl[0]=(d>>6)&3; c.patch.tl=d&0x3f; break;
+      case 0x03: c.patch.ksl[1]=(d>>6)&3; c.patch.dc=(d>>4)&1; c.patch.dm=(d>>3)&1; c.patch.fb=d&7; break;
+      case 0x04: case 0x05: c.patch.dr[slot]=d&0x0f; c.patch.ar[slot]=(d>>4)&0x0f; break;
+      case 0x06: case 0x07: c.patch.rr[slot]=d&0x0f; c.patch.sl[slot]=(d>>4)&0x0f; break;
+      case 0x0e:
+        c.rhythm = d & 0x3f;
+        c.rm_enable = se8((c.rm_enable & 0x7f) | ((c.rhythm << 2) & 0x80)); break;
+      case 0x0f: c.testmode = d & 0x0f; break;
+    }
+  }
+}
+function OPLL_DoRegWrite(c){
+  if (c.write_a_en){
+    if ((c.write_data & 0xc0) === 0x00){ c.write_fm_address = 1; c.address = c.write_data; }
+    else c.write_fm_address = 0;
+  }
+  if (c.write_fm_address && c.write_d_en) c.data = c.write_data;
+  if (c.write_fm_data && !c.write_a_en){
+    if ((c.address & 0x0f) === c.cycles && c.cycles < 16){
+      const ch = c.cycles % 9;
+      switch (c.address & 0xf0){
+        case 0x10: c.fnum[ch] = (c.fnum[ch] & 0x100) | c.data; break;
+        case 0x20:
+          c.fnum[ch] = (c.fnum[ch] & 0xff) | ((c.data & 1) << 8);
+          c.block[ch] = (c.data >> 1) & 7;
+          c.kon[ch] = (c.data >> 4) & 1; c.son[ch] = (c.data >> 5) & 1; break;
+        case 0x30: c.vol[ch] = c.data & 0x0f; c.inst[ch] = (c.data >> 4) & 0x0f; break;
+      }
+    }
+  }
+  if (c.write_a_en) c.write_fm_data = 0;
+  if (c.write_fm_address && c.write_d_en) c.write_fm_data = 1;
+  if (c.write_a_en){
+    if ((c.write_data & 0xf0) === 0x00) c.write_mode_address = 0x10 | (c.write_data & 0x0f);
+    else c.write_mode_address = 0x00;
+  }
+}
+function getPatch(c){
+  const instr = c.inst[ch_offset[c.cycles]];
+  if (c.rm_select <= 5) return patch_ym2413[15 + c.rm_select];
+  if (instr > 0) return patch_ym2413[instr - 1];
+  return c.patch;                                    /* inst=0 → RAM patch $00–$07 */
+}
+function OPLL_PreparePatch1(c){
+  const mcsel = (((c.cycles + 1) / 3) | 0) & 1;
+  const ch = ch_offset[c.cycles], patch = getPatch(c);
+  if (c.rm_select === 1 || c.rm_select === 2) c.c_tl = c.inst[ch] << 2;      /* HH/TOM */
+  else if (mcsel === 1) c.c_tl = c.vol[ch] << 2;    /* carrier: VOL×4, ×2 later ⇒ ×8 */
+  else c.c_tl = patch.tl;                            /* modulator: TL, ×2 later ⇒ ×2 */
+  c.c_adrr[0]=patch.ar[mcsel]; c.c_adrr[1]=patch.dr[mcsel]; c.c_adrr[2]=patch.rr[mcsel];
+  c.c_et=patch.et[mcsel]; c.c_ksr=patch.ksr[mcsel]; c.c_ksl=patch.ksl[mcsel];
+  c.c_ksr_freq = ((c.block[ch] << 1) | (c.fnum[ch] >> 8)) & 0xff;
+  c.c_ksl_freq = c.fnum[ch] >> 5; c.c_ksl_block = c.block[ch];
+}
+function OPLL_PreparePatch2(c){
+  const mcsel = (((c.cycles + 1) / 3) | 0) & 1;
+  const ch = ch_offset[c.cycles], patch = getPatch(c);
+  c.c_fnum=c.fnum[ch]; c.c_block=c.block[ch];
+  c.c_multi=patch.multi[mcsel]; c.c_sl=patch.sl[mcsel]; c.c_fb=patch.fb;
+  c.c_vib=patch.vib[mcsel]; c.c_am=patch.am[mcsel];
+  c.c_dc = ((c.c_dc << 1) | patch.dc) & 0xff;
+  c.c_dm = ((c.c_dm << 1) | patch.dm) & 0xff;
+}
+function OPLL_PhaseGenerate(c){
+  c.pg_phase[(c.cycles + 17) % 18] = (c.pg_phase_next + c.pg_inc) >>> 0;
+  let ismod;
+  if ((c.rm_enable & 0x40) && (c.cycles === 13 || c.cycles === 14)) ismod = 0;
+  else ismod = (((c.cycles + 3) / 3) | 0) & 1;
+  const phase = c.pg_phase[c.cycles];
+  /* KeyOn (eg_dokon) → phase reset; one-slot pipeline preserved */
+  if ((c.testmode & 4) || (ismod && (c.eg_dokon & 0x8000)) || (!ismod && (c.eg_dokon & 1)))
+    c.pg_phase_next = 0;
+  else c.pg_phase_next = phase;
+  /* rhythm phase mangling */
+  let pg_out, rm_bit;
+  if (c.cycles === 13){
+    c.rm_hh_bit2=(phase>>>(2+9))&1; c.rm_hh_bit3=(phase>>>(3+9))&1;
+    c.rm_hh_bit7=(phase>>>(7+9))&1; c.rm_hh_bit8=(phase>>>(8+9))&1;
+  } else if (c.cycles === 17 && (c.rm_enable & 0x80)){
+    c.rm_tc_bit3=(phase>>>(3+9))&1; c.rm_tc_bit5=(phase>>>(5+9))&1;
+  }
+  if (c.rm_enable & 0x80){
+    switch (c.cycles){
+      case 13:
+        rm_bit=(c.rm_hh_bit2^c.rm_hh_bit7)|(c.rm_hh_bit3^c.rm_tc_bit5)|(c.rm_tc_bit3^c.rm_tc_bit5);
+        pg_out=rm_bit<<9; pg_out |= (rm_bit^(c.rm_noise&1)) ? 0xd0 : 0x34; break;
+      case 16: pg_out=(c.rm_hh_bit8<<9)|((c.rm_hh_bit8^(c.rm_noise&1))<<8); break;
+      case 17:
+        rm_bit=(c.rm_hh_bit2^c.rm_hh_bit7)|(c.rm_hh_bit3^c.rm_tc_bit5)|(c.rm_tc_bit3^c.rm_tc_bit5);
+        pg_out=(rm_bit<<9)|0x100; break;
+      default: pg_out=(phase>>>9)&0xffff;
+    }
+  } else pg_out=(phase>>>9)&0xffff;
+  c.pg_out = pg_out & 0xffff;
+}
+function OPLL_PhaseCalcIncrement(c){
+  let freq = c.c_fnum << 1;                          /* vibrato acts on f = 2F */
+  if (c.c_vib){
+    switch (c.lfo_vib_counter){
+      case 1: case 3: freq += freq >> 8; break;
+      case 2: freq += freq >> 7; break;
+      case 5: case 7: freq -= freq >> 8; break;
+      case 6: freq -= freq >> 7; break;
+    }
+  }
+  freq = (freq << c.c_block) >> 1;
+  c.pg_inc = (freq * pg_multi[c.c_multi]) >> 1;      /* Δφ = ((f'≪B)≫1)·mM/2 */
+}
+function OPLL_EnvelopeKSLTL(c){
+  let ksl = eg_ksltable[c.c_ksl_freq] - ((8 - c.c_ksl_block) << 3);
+  if (ksl < 0) ksl = 0;
+  ksl <<= 1;                                          /* ×2 before the shift */
+  ksl = c.c_ksl ? (ksl >> (3 - c.c_ksl)) : 0;
+  c.eg_ksltl = ksl + (c.c_tl << 1);                   /* TL weighted ×2 (not ×4) */
+}
+function OPLL_EnvelopeOutput(c){
+  let level = c.eg_level[(c.cycles + 17) % 18];
+  level += c.eg_ksltl;
+  if (c.c_am) level += c.lfo_am_out;
+  if (level >= 128) level = 127;
+  if (c.testmode & 1) level = 0;
+  c.eg_out = level;
+}
+function OPLL_EnvelopeGenerate(c){
+  const mcsel = (((c.cycles + 1) / 3) | 0) & 1;
+  /* EG timer */
+  let timer_inc;
+  if ((c.eg_counter_state & 3) !== 3) timer_inc = 0;
+  else if (c.cycles === 0) timer_inc = 1;
+  else timer_inc = c.eg_timer_carry;
+  const timer_low = c.eg_timer & 3;
+  let timer_bit = (c.eg_timer & 1) + timer_inc;
+  c.eg_timer_carry = timer_bit >> 1;
+  c.eg_timer = (((timer_bit & 1) << 17) | (c.eg_timer >>> 1)) >>> 0;
+  if (c.testmode & 8){ c.eg_timer &= 0x2ffff; c.eg_timer |= (c.write_data << 14) & 0x10000; }
+  if (!c.eg_timer_shift_stop && ((c.eg_timer >>> 16) & 1)) c.eg_timer_shift = c.cycles;
+  if (c.cycles === 0 && (c.eg_counter_state_prev & 1) === 1){
+    c.eg_timer_low_lock = timer_low;
+    c.eg_timer_shift_lock = c.eg_timer_shift;
+    if (c.eg_timer_shift_lock > 13) c.eg_timer_shift_lock = 0;
+    c.eg_timer_shift = 0;
+  }
+  c.eg_timer_shift_stop |= (c.eg_timer >>> 16) & 1;
+  if (c.cycles === 0) c.eg_timer_shift_stop = 0;
+  c.eg_counter_state_prev = c.eg_counter_state;
+  if (c.cycles === 17) c.eg_counter_state = (c.eg_counter_state + 1) & 0xff;
+
+  const idx = (c.cycles + 16) % 18;
+  let level = c.eg_level[idx], next_level = level;
+  const zero = level === 0 ? 1 : 0;
+  c.eg_silent = level === 0x7f ? 1 : 0;               /* mute only at A=127 */
+  if (c.eg_state[idx] !== 0 && (c.eg_off & 2) && !(c.eg_dokon & 2)) next_level = 0x7f;
+  if (c.eg_maxrate && (c.eg_dokon & 2)) next_level = 0x00;
+  const state = c.eg_state[idx];
+  let next_state = 0, step = 0;
+  const sl = c.eg_sl;
+  const declike = () => {                             /* δ = (i0<<1)|i1 ∈ {0..3} */
+    const i0 = (c.eg_rate_hi === 15 || (c.eg_rate_hi === 14 && c.eg_inc_hi)) ? 1 : 0;
+    const i1 = ((c.eg_rate_hi === 14 && !c.eg_inc_hi) ||
+                (c.eg_rate_hi === 13 && c.eg_inc_hi) ||
+                (c.eg_rate_hi === 13 && !c.eg_inc_hi && (c.eg_counter_state_prev & 1)) ||
+                (c.eg_rate_hi === 12 && c.eg_inc_hi && (c.eg_counter_state_prev & 1)) ||
+                (c.eg_rate_hi === 12 && !c.eg_inc_hi && ((c.eg_counter_state_prev & 3) === 3)) ||
+                (c.eg_inc_lo && ((c.eg_counter_state_prev & 3) === 3))) ? 1 : 0;
+    return (i0 << 1) | i1;
+  };
+  switch (state){
+    case 0: /* attack: A += ~A >> (5-s) */
+      if (!c.eg_maxrate && (c.eg_kon & 2) && !zero){
+        const shift = (c.eg_rate_hi < 12) ? c.eg_inc_lo : (c.eg_rate_hi - 11 + c.eg_inc_hi);
+        if (shift > 0) step = ~level >> (5 - shift);
+      }
+      next_state = zero ? 1 : 0; break;
+    case 1: /* decay */
+      if (!(c.eg_off & 2) && !(c.eg_dokon & 2) && (level >> 3) !== sl) step = declike();
+      next_state = ((level >> 3) === sl) ? 2 : 1; break;
+    case 2: case 3: /* sustain / release */
+      if (!(c.eg_off & 2) && !(c.eg_dokon & 2)) step = declike();
+      next_state = state; break;
+  }
+  if (!(c.eg_kon & 2)) next_state = 3;
+  if (c.eg_dokon & 2) next_state = 0;
+  c.eg_level[idx] = (next_level + step) & 0xff;
+  c.eg_state[idx] = next_state;
+
+  const rate_hi = c.eg_rate >> 2, rate_lo = c.eg_rate & 3;
+  c.eg_inc_hi = eg_stephi[rate_lo][c.eg_timer_low_lock];
+  const sum = (c.eg_timer_shift_lock + rate_hi) & 0x0f;
+  c.eg_inc_lo = 0;
+  if (rate_hi < 12 && !c.eg_zerorate){
+    switch (sum){
+      case 12: c.eg_inc_lo = 1; break;
+      case 13: c.eg_inc_lo = (rate_lo >> 1) & 1; break;
+      case 14: c.eg_inc_lo = rate_lo & 1; break;
+    }
+  }
+  c.eg_maxrate = rate_hi === 0x0f ? 1 : 0;
+  c.eg_rate_hi = rate_hi;
+  c.eg_kon = ((c.eg_kon << 1) | c.kon[ch_offset[c.cycles]]) & 0xff;
+  c.eg_off = ((c.eg_off << 1) | ((c.eg_level[c.cycles] >> 2) === 0x1f ? 1 : 0)) & 0xff; /* eg_off @ A≥124 */
+  switch (c.rm_select){
+    case 0: case 3: c.eg_kon |= (c.rhythm >> 4) & 1; break;
+    case 4: c.eg_kon |= (c.rhythm >> 3) & 1; break;
+    case 2: c.eg_kon |= (c.rhythm >> 2) & 1; break;
+    case 5: c.eg_kon |= (c.rhythm >> 1) & 1; break;
+    case 1: c.eg_kon |= c.rhythm & 1; break;
+  }
+  /* rate selection — the key-off matrix */
+  let rate = 0;
+  c.eg_dokon = (c.eg_dokon << 1) & 0xffffff;
+  let state_rate = c.eg_state[c.cycles];
+  if (state_rate === 3 && (c.eg_kon & 1) && (c.eg_off & 1)){ state_rate = 0; c.eg_dokon |= 1; }
+  switch (state_rate){
+    case 0: rate = c.c_adrr[0]; break;
+    case 1: rate = c.c_adrr[1]; break;
+    case 2: if (!c.c_et) rate = c.c_adrr[2]; break;   /* ET=1 ⇒ sustain holds (rate 0) */
+    case 3: rate = c.son[ch_offset[c.cycles]] ? 5 : c.c_adrr[2]; break;
+  }
+  if (!(c.eg_kon & 1) && !mcsel && c.rm_select !== 2 && c.rm_select !== 1) rate = 0;   /* modulator FREEZES at key-off */
+  if ((c.eg_kon & 1) && c.eg_state[c.cycles] === 3 && !(c.eg_off & 1)) rate = 12;       /* finish release */
+  if (!(c.eg_kon & 1) && !c.son[ch_offset[c.cycles]] && mcsel === 1 && !c.c_et) rate = 7; /* percussive carrier */
+  c.eg_zerorate = rate === 0 ? 1 : 0;
+  let ksr = c.c_ksr_freq;
+  if (!c.c_ksr) ksr >>= 2;
+  c.eg_rate = ((rate << 2) + ksr) & 0xff;
+  if (c.eg_rate & 0x40) c.eg_rate = 0x3c | (ksr & 3); /* saturation 60|(k&3) */
+  c.eg_sl = c.c_sl;
+}
+function OPLL_Operator(c){
+  let ismod1, ismod2, ismod3;
+  if ((c.rm_enable & 0x80) && (c.cycles === 15 || c.cycles === 16)) ismod1 = 0;
+  else ismod1 = (((c.cycles + 1) / 3) | 0) & 1;
+  if ((c.rm_enable & 0x40) && (c.cycles === 13 || c.cycles === 14)) ismod2 = 0;
+  else ismod2 = (((c.cycles + 3) / 3) | 0) & 1;
+  if ((c.rm_enable & 0x40) && (c.cycles === 16 || c.cycles === 17)) ismod3 = 0;
+  else ismod3 = ((c.cycles / 3) | 0) & 1;
+
+  let op_mod = 0;
+  if (ismod3) op_mod |= c.op_mod << 1;                          /* 2·(y_mod & 0x1FF) */
+  if (ismod2 && c.c_fb) op_mod |= c.op_fbsum >> (7 - c.c_fb);   /* avg first ⇒ net ≫(8−β) */
+
+  let exp_shift = c.op_exp_s;
+  if (c.eg_silent || ((c.op_neg & 2) && (ismod1 ? (c.c_dm & 4) : (c.c_dc & 4))))
+    exp_shift |= 12;                                            /* DC/DM crush → ~ still applies → −1 */
+  let output = c.op_exp_m >> exp_shift;
+  if (!c.eg_silent && (c.op_neg & 2)) output = ~output;         /* one's-complement sign */
+
+  let level = c.op_logsin + (c.eg_out << 4);
+  if (level >= 4096) level = 4095;                              /* saturation clamp */
+  c.op_exp_m = exprom[level & 0xff];                            /* full 11-bit mantissa ROM */
+  c.op_exp_s = level >> 8;
+
+  let phase = (op_mod + c.pg_out) & 0x3ff;
+  if (phase & 0x100) phase ^= 0xff;
+  c.op_logsin = logsinrom[phase & 0xff];
+  c.op_neg = ((c.op_neg << 1) | (phase >> 9)) & 0xff;
+
+  c.op_fbsum = (c.op_fb1[(c.cycles + 3) % 9] + c.op_fb2[(c.cycles + 3) % 9]) >> 1;
+  if (ismod1){
+    c.op_fb2[c.cycles % 9] = c.op_fb1[c.cycles % 9];
+    c.op_fb1[c.cycles % 9] = output;                            /* full-resolution feedback */
+  }
+  c.op_mod = output & 0x1ff;
+
+  let routput = 0;
+  switch (c.cycles){
+    case 2: routput = c.ch_out_hh; break;
+    case 3: routput = c.ch_out_tm; break;
+    case 4: routput = c.ch_out_bd; break;
+    case 8: routput = c.ch_out_sd; break;
+    case 9: routput = c.ch_out_tc; break;
+  }
+  switch (c.cycles){
+    case 15: c.ch_out_hh = output >> 3; break;
+    case 16: c.ch_out_tm = output >> 3; break;
+    case 17: c.ch_out_bd = output >> 3; break;
+    case 0:  c.ch_out_sd = output >> 3; break;
+    case 1:  c.ch_out_tc = output >> 3; break;
+  }
+  if (!(c.rm_enable & 0x80)) routput = 0;
+
+  c.ch_out = ismod1 ? routput : (output >> 3);                  /* y_ch = y_car ≫ 3 */
+}
+function OPLL_Channel(c){
+  const ismod = ((c.cycles / 3) | 0) & 1;
+  const mute_m = ismod || ((c.rm_enable & 0x40) && ((c.cycles + 15) % 18) >= 12);
+  let mute_r = 1;
+
+  if (c.rm_enable & 0x40){
+    switch (c.cycles){
+      case 16: case 17: case 0: case 1: case 2:
+      case 3: case 4: case 5: case 9: case 10:
+        mute_r = 0;
+        break;
+    }
+  }
+
+  let ch_out = c.ch_out;
+  let sign = ch_out >> 8;
+  if (ch_out >= 0){
+    ch_out++;
+    sign++;
+  }
+
+  c.output_m = mute_m ? sign : ch_out;
+  c.output_r = mute_r ? sign : ch_out;
+}
+function OPLL_DoRhythm(c){
+  let nbit = (c.rm_noise ^ (c.rm_noise >>> 14)) & 1;
+  nbit |= (c.rm_noise === 0 ? 1 : 0) | ((c.testmode >> 1) & 1);
+  c.rm_noise = ((nbit << 22) | (c.rm_noise >>> 1)) >>> 0;
+}
+function OPLL_DoLFO(c){
+  let am_inc = 0;
+  if (c.cycles === 17){
+    let vib_step = ((c.lfo_counter & 0x3ff) + 1) >> 10;         /* every 1024 samples */
+    c.lfo_am_step = ((c.lfo_counter & 0x3f) + 1) >> 6;          /* every 64 samples */
+    vib_step |= (c.testmode >> 3) & 1;
+    c.lfo_vib_counter = (c.lfo_vib_counter + vib_step) & 7;
+    c.lfo_counter = (c.lfo_counter + 1) & 0xffff;
+  }
+  if ((c.lfo_am_step || (c.testmode & 8)) && c.cycles < 9)
+    am_inc = c.lfo_am_dir | (c.cycles === 0 ? 1 : 0);
+  if (c.cycles >= 9) c.lfo_am_car = 0;
+  if (c.cycles === 0){
+    if (c.lfo_am_dir && (c.lfo_am_counter & 0x7f) === 0) c.lfo_am_dir = 0;
+    else if (!c.lfo_am_dir && (c.lfo_am_counter & 0x69) === 0x69) c.lfo_am_dir = 1; /* 0↔105 */
+  }
+  let am_bit = (c.lfo_am_counter & 1) + am_inc + c.lfo_am_car;
+  c.lfo_am_car = am_bit >> 1;
+  am_bit &= 1;
+  c.lfo_am_counter = ((am_bit << 8) | (c.lfo_am_counter >> 1)) & 0xffff;
+  if (c.testmode & 2){ c.lfo_vib_counter = 0; c.lfo_counter = 0; c.lfo_am_dir = 0; c.lfo_am_counter &= 0xff; }
+}
+let clockOutM = 0;
+let clockOutR = 0;
+
+function OPLL_Clock(c){
+  clockOutM = c.output_m;                                      /* previous cycle latency, as in HW */
+  clockOutR = c.output_r;
+  if (c.cycles === 0) c.lfo_am_out = (c.lfo_am_counter >> 3) & 0x0f;  /* AM out ∈ [0,13] */
+  c.rm_enable = se8(c.rm_enable) >> 1;                          /* int8 arithmetic shift */
+  OPLL_DoModeWrite(c);
+  c.rm_select++;
+  if (c.rm_select > 5) c.rm_select = 6;
+  if (c.cycles === 11 && (c.rm_enable & 0x80) === 0x80) c.rm_select = 0;
+  OPLL_PreparePatch1(c);
+  OPLL_Channel(c);
+  OPLL_PhaseGenerate(c);
+  OPLL_Operator(c);
+  OPLL_PhaseCalcIncrement(c);
+  OPLL_EnvelopeOutput(c);
+  OPLL_EnvelopeKSLTL(c);
+  OPLL_EnvelopeGenerate(c);
+  OPLL_DoLFO(c);
+  OPLL_DoRhythm(c);
+  OPLL_PreparePatch2(c);
+  OPLL_DoRegWrite(c);
+  OPLL_DoIO(c);
+  c.cycles = (c.cycles + 1) % 18;
+}
+
+/* ================= Host: write queue, resampler, audio ================= */
+const CHIP_RATE = 3579545 / 72;                                  /* ≈ 49715.9 Hz */
+const chip = OPLL_Reset();
+const wq = [];
+let writeWait = 0;
+function qwrite(reg, val){ wq.push([0, reg & 0xff]); wq.push([1, val & 0xff]); }
+const CHANNEL_COUNT = 9;
+const RHYTHM_COUNT = 5;
+const APU_COUNT = 5;
+const APU_NAMES = ["P1","P2","TRI","NOISE","DMC"];
+const APU_CPU_RATE = 1789773;
+
+/*
+ * OPLL_Clock exposes the previous cycle's output_m/output_r.
+ * Melodic carriers appear on these return-setCycles:
+ *   6→CH0, 7→CH1, 8→CH2, 12→CH3, 13→CH4, 14→CH5, 0→CH6, 1→CH7, 2→CH8
+ * In rhythm mode CH6–CH8 are muted on the melodic bus and the rhythm bus
+ * carries BD/HH/TOM/SD/CY.
+ */
+function serialSlotChannel(setCycle){
+  switch (setCycle){
+    case 0:  return 6;
+    case 1:  return 7;
+    case 2:  return 8;
+    case 6:  return 0;
+    case 7:  return 1;
+    case 8:  return 2;
+    case 12: return 3;
+    case 13: return 4;
+    case 14: return 5;
+    default: return -1;
+  }
+}
+
+function rhythmSlotChannel(setCycle){
+  switch (setCycle){
+    case 0:
+    case 5:
+      return 0;                    /* BD */
+    case 16:
+    case 3:
+      return 1;                    /* HH */
+    case 17:
+    case 4:
+    case 9:
+    case 10:
+      return 2;                    /* TOM */
+    case 1:
+      return 3;                    /* SD */
+    case 2:
+      return 4;                    /* CY */
+    default:
+      return -1;
+  }
+}
+
+const chFrame = new Float32Array(CHANNEL_COUNT);                 /* last chip frame, CH0–8 */
+const rhythmFrame = new Float32Array(RHYTHM_COUNT);              /* last chip frame, BD/HH/TOM/SD/CY */
+
+function chipSample(){                                           /* one 18-slot frame */
+  if (writeWait > 0) writeWait--;
+  else if (wq.length){ const w = wq.shift(); OPLL_Write(chip, w[0], w[1]); writeWait = 2; }
+  let acc = 0;
+  chFrame.fill(0);
+  rhythmFrame.fill(0);
+  for (let i = 0; i < 18; i++){
+    const setCycle = (chip.cycles + 17) % 18;                    /* cycle that produced return */
+    OPLL_Clock(chip);
+    acc += clockOutM + clockOutR;
+    const ch = serialSlotChannel(setCycle);
+    /* assign (not accumulate): one carrier sample per ch per frame */
+    if (ch >= 0) chFrame[ch] = clockOutM;
+    if (rhythmReg & 0x20){
+      const rch = rhythmSlotChannel(setCycle);
+      if (rch >= 0) rhythmFrame[rch] += clockOutR;
+    }
+  }
+  if (rhythmReg & 0x20){
+    chFrame[6] = rhythmFrame[0];                                /* CH6 becomes bass drum */
+    chFrame[7] = rhythmFrame[1] + rhythmFrame[3];                /* CH7 shares HH / SD */
+    chFrame[8] = rhythmFrame[2] + rhythmFrame[4];                /* CH8 shares TOM / CY */
+  }
+  return acc;                                                    /* melodic + rhythm bus sum */
+}
+
+let ctx = null, node = null, gainNode = null;
+let s0 = 0, s1 = 0, frac = 1;
+const chS0 = new Float32Array(CHANNEL_COUNT), chS1 = new Float32Array(CHANNEL_COUNT);
+const SCOPE_MASK = 8191;
+const scopeBuf = new Float32Array(8192); let scopePos = 0;
+const chScopeBuf = Array.from({length: CHANNEL_COUNT}, () => new Float32Array(8192));
+const apuScopeBuf = Array.from({length: APU_COUNT}, () => new Float32Array(8192));
+const apuScopeVals = new Float32Array(APU_COUNT);
+const APU_SCOPE_GAIN = 0.25;
+let apuMixEnabled = true;
+let apuMixGain = 0.20;
+/* Single-channel peak ~±256; master mix uses /3072 for up to 9 carriers + rhythm.
+ * Higher scale = more attenuation on the child scopes (visual only). */
+const CH_SCOPE_SCALE = 1280;
+const MIX_SCALE = 3072;
+
+/* ================= 2A03 APU core — register/timer model ================= */
+const APU_LENGTH_TABLE = [
+  10,254,20,2,40,4,80,6,160,8,60,10,14,12,26,14,
+  12,16,24,18,48,20,96,22,192,24,72,26,16,28,32,30
+];
+const APU_NOISE_PERIODS = [4,8,16,32,64,96,128,160,202,254,380,508,762,1016,2034,4068];
+const APU_DMC_PERIODS = [428,380,340,320,286,254,226,214,190,160,142,128,106,84,72,54];
+const APU_DUTY = [
+  [0,1,0,0,0,0,0,0],
+  [0,1,1,0,0,0,0,0],
+  [0,1,1,1,1,0,0,0],
+  [1,0,0,1,1,1,1,1]
+];
+const APU_TRI_SEQ = [15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+const apuDmcMemory = new Uint8Array(0x10000);
+const APU_ADSR_STEP_CYCLES = Math.round(APU_CPU_RATE / 240);
+const APU_HARMONY_OFFSETS = [7, 12];
+const APU_TRI_OFFSET = -12;
+const APU_TRI_RELEASE_CYCLES = APU_ADSR_STEP_CYCLES * 2;
+const APU_HARMONY_MAX_VOLUME = 4;
+const APU_HARMONY_SUSTAIN = 0.42;
+const APU_HARMONY_ATTACK_MS = 32;
+const APU_HARMONY_DECAY_MS = 155;
+const APU_HARMONY_RELEASE_MS = 240;
+const APU_DRUM_MAX_VOLUME = 7;
+const APU_DRUM_DECAY_MS = 105;
+const APU_DMC_SAMPLE_PACK = [
+  { key:"kick", rate:15, dac:48, b64:"qqpqt/suAAAA4P//////v2olAAAAAAAAgFSSAAAAAOD/////////////SYQAAAAAAAAA2N3d3W7b1ra2/f7/////////fyJCEAgECAQEISCAAAAAAAAAAAAAAACAtm27u+/7/X7vvffeu9v///////9VVf////////+XJIkIQQABgAAQEEQAAAAAAAAAAAAAAAAAAACg3XZ3d+/7vnd3t23bWmu1qlVVVdVa27b7////////////f0mSJEkppUpVVVWVqlIppSRJRESEiAgREYkkAgAAAAAAAAAAANq2tm3btm3bbrvd3e122223bdu2tfX/////////////fyklpaQkiSRJUpIkiSSJJClJkpSkpJSUkpKSAAAAAAAAAAAAAEBbW2uttVrb2ra2tbVtbVvbtrVta2uttVqtVmu11mpVraqqqiqVUilVKlWqUlWqUqlUKqWUUkoppVRKpUpVqqqqqqqqqqqqVlW1qqpVVVWrqqqqqqqqqqqqqlJVVVVVVVVVVVVVraqqqqqqqkpVVVVVVVVVVVXVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=" },
+  { key:"snare", rate:15, dac:44, b64:"lqoy1ec/AAAM////HwAA/n4AAID///t/3wYBAPj/AwAAAAD+/z8A/P//////BwAAAADwAQAA+P////9/4D8cAA4AAH4MGIDn/////38AAOZg8AAI4Hn/3w/+g/8HDPAPOPkfAv4DAAAC/Dcc/gP/8d//A0Dw+eDAfwAc8AMU7h8gBj//4z//7/ADAAMwAoB58pHz//8/g38AAAfAfwbkCfwfwP+H/wMGHPzJB/+AAx9gYAQ/+P2T4V86+AfmQDoEB47z/OOHBz8cDzTCywNPjm7B+cd8AMmHB+eBHx/e8IcZHyACPA/88xePJzszmD1AyDM3J84u/OgBx+3DAS4cjx/EJ3Q++AZPXMMN/NKM8yQfsENt1MNBb8il7PDFX9yDHfDAjEaxvLH1Cn4ifvQGM76Ah3zwHPaB50o5xsmF9SIrD+/gOsVDxTPkMTUavcaDP/DDjh1hVLTpeNg1Oj1xwZVRU73Qo6o6upHOMTpWU5asKevCphlblVlVxSqtqpWmFq1qcXNyqiqjlrRMS510bMNa05xKlSq1sqqVlVotVZVWqZXasKyqlqZVpqZW2VSlaqqqapVVVVWVlqpqqqUlV2pWVlVVlVVZqaqqqqqqqlZVVVVZapVWVVqqpamlqVaamqqqqqpVVVWpplVVVammqlqVlqqqqmppWaamWlVVVWqqZlpVVVWpqqqaqmqqqalVVVVVWVWVqqqqqqpqamlVZVVVVVVVVWpVmaqqqqqqqqqqWlVVVVVVVVVVZqqqqqqqqqqqZVVVVVVVVVVZlaqqqqqqqqpqVVVVVVVVVlWVqqqqqqqqqmqlVVVVVVpVVVVaqqqqqqqqWVpVpVVaVZWWqqVZplVVpZpWVZWqqqqqaqqqqlZVVVVVVVWqqqqqqqqqalVVVVWpVlVVVaqqalWpqqqqWlmlqWpVVVVVlVWpqqqqqqqqqmpZVlVVVlVVlZqmqlVVVpqqqqqqqqqqqlVVVVVVVZWlqaaqqqqqqqaWVlVpVVVVVVmpWmqqaqqqqlpqpqpaaVVVVVWqqaqqqqqqqqqqqlZWVVVaamaaWmWpVmZVpaaqqaqqqmpqqZVaVpVVVVWlmpqqVqqqqqqqqqqqqlppVVVVVVVVZaqqqqpqpZqaqlqWVZWqqqpVVaWqlqmqqqqqqpWqqqqqVlqpmqqqqqqqmqqaqVqpppaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==" },
+  { key:"clap", rate:15, dac:42, b64:"oUH/4SB8/vxsAMD8P4B+iI/w0eML4ch3h8HBH84MJ/mwy+TIGP7AzJ97APD8B+D/A2D8B+YejCGZfx5CfixxJxx8ijcnyPzE45i8C8T5LQZ1+DjKBwzg/wsYDP8HwP9/GIB/D4A//AD7g4XzKcM4j5cDwf8UlEez+BFvYA4f3kXg+B/A8J87gPD/BwDmD/hHAwzf/wfgAS+e+QB/A/gZzwl84H/A4MH/wOc8AOzfA3z4gf7AgPN/BwD4fwD8f2BA+H84gP8BEf+Yj8Fzzg3AX3xAH5j1YdDvg4F/QPjnBwzwPxnwvBm+CMD/PwD4Hw+AH/4A5j8Y9oD/YNyBc8PchC/scBz1KqzcWJmaVpmpydpYqWZyWVrGVmZVamWqltxklZWmulRammWVVmqllZmpmVmpVaWqZlWalZZZVqpVaqVZaaalZWplplaZlWqqlZmmlpaqVVZqVqpaqqVZpmWZmmaVqWplmWqZaWqZmlZppZVWqWlZqVZVqlqlVapaaaqqpaqqmqqpqqaqqqqqqqqpqqqqpqmqqmpqWaqqqqqqqmqlpmqaqqqqpqqqqqaqqqqqqqaqqaaqqqpmmmWpqqqpqqmaqqqqqqqaqqqqqqqqqaqqaqqqaqqqqqqmqqWpqqqqqqqqapqqqpqqqqaaqqlqqqmqqqpqmaqaqqqqqqmqpqqqapqqqqqqqqqqaaaqlaqqqpppqqqqmaaqqmpqqmqqqqqaqqqlqqqqWpaqpplaqZqqqqqmapqpmqqqamqpqaaqqppqqqlpqqqaqqqqmqZapmaalqqpqmqaqqqlqaqmqqqqqqqqaZqqaaWlaaqqlapqqqqqqmqqqqqqqqpqqqqaWmqlqmqqqqqqqmqqqqmqlqqpaqqmapqqqqqpqaqqmqpqmWqqpmpqqqqqmmqaqmqaqpqqqqmqqmqqqqqqqZqqqqqqaaqqqqqqaqmqqqqVmmmqqqaqWqmqpmqppqqqqqqqpqmmaZqqqpqqqqqqqqqqqpqmqqWqqpqqaqqpqqqWqmaqqmZqaqqqpmqaWmmqqqqqqmqqaqqqZqpaqmapqaqqqqqpmqqpqqpqqqqaqqqaWqqpmqlqqqqqqqqqqqqaqqmqaaqqqqmqqqWqaqpmqqqqqqqpqqqqqqqqpaqqqqqqpqqqqmpqqqmqmqpaamqqqlqqaqpqqaqqmqqqqpppqlaqqaaqqqaqqqqqqmqaqqpqmqmqqlaaqqqaqqqqqllWlqqmqqqqqqpqmqqlqqaqaqqmqappqqqqpqaqqmqqpqaaWqaqqqmqqqmWZqqmqqqqqlqpqqWmmaqqqqqqqqpqaqmqqqqqqqpaqqaqqqaqmmpqqaqqppaqpqqqpqmqpqqmqqWqaqqpqpqqqqqpmqaqmqaaqqqppaqaqqmamqqpqqqmqmqqqmmqqpqqaWqlamqpqqaqaqammqqpqqqqqqqqqqqqqqmpqqqqpqmaqqmaqqqqapqqqqqqqaqqqqWqaqqpqqamqaapmlamqaZpqqqqpqaamqVqmmqaqqmllqpqWZmqqaqqaaqqqqqmqqqqqqqqqqqpqaqqqqqqqmaqpamqpalqmqpqqqqqWqqqqqqaqqqmqqqqqqmmqqWqaqqpmqqqZpqqqqpWqqaqqqZqmqpqqqpqqqqZVqqqWqqaaaqqppqqqqqqqWmZqqqqaqpqaqqppZapaqmqqqqqpqmppqqaqmpqqqqaqqqqqqqmqmqqqqpqmqqqqmqpqpqmaaqqmqqqmqqqpaapqqaqmqqqqqpaplaqqqqaqqmmpqqmqmqqqpqqaaaqqZqmmqaqaaqpqlaqqqqZqqqaqmmqpqqaqqqqpmqaVqqqqqmaqlqpqpqqqpqpqqqqqqpqqqqqqaaqqqqaqqaqpqqqqqqaqqqqqqqqWqqqqpqqqaqqqmqqqmmpqqqqqqqqWqqmqapqqqaqamlqqmqaqqaqqqqqqqqqqqmqqpqaqmqmZqqqqpqqlaqqqqqpqqqqqaaqqqqqaqaaqqqqqqmqpqqqqqqlqqqqqqqmqqqmaqqqqqqqqaqmqqZpaqqqqqqqqqqqqqpqqqqqmqqqqmqqqmqqqmqqqlqqpZqqaqqZqqqqqpqqqqamqaZqqppqmqpqqqaqpamlqqaqqqpppqqqqqqqWpqqWaqqqqqaqqqmpqqqqaqqqZqqqqqqaqqqmqqpqqqqpqqamqaaqqqqqqpqqWqqqmqmqmmmqqqqqqqaZaqqqaqqaalpqqqmqqpqqmqqqqqamqappqmqqqqqqqmqppqqpaqqqlqqqqpWlpqqqpWqqqqqaqqpqqqqaqqqqqZqmqWaWqqaqpmqqqqmqqqmZqqWqqqqqqmqqqqqqaqqaqqqaqZqqqpqqqqqqqqqpqpqqqqqpqqalqqqpmmaqaqqqammqqqqqaqqaqqpqqqqaqZpmqpqqqaqqqqqqqZqqqmqmqqqpmpVVVVVVVVVVVVVVQ==" },
+  { key:"woodblock", rate:15, dac:40, b64:"5hF8wP8DAOD//x8AwLj//wAAMPj/vwAA9Pv/LgAA+vu/ChAw/PyPR0ALXPz/wQIAu/+3UIDAb78vCFD08rsVDUxMm311hYJEX/daEZFo1121FFGqtrZVFSqputqmqUSmNrtqJUlLWu1qJZXEVruaqkhVuVmrSqpUtWorTaVSrVrVKqVK1VotLWpS01rVUpUqtWpNVZUqq1pVVamqqlZVVWmqqqpWVVWpsqpVVZWqqlpVVaWqqqpWVVXJqlotVaWqqlZVVamqqlZVVamqqlVVlaqqalVVlaqqqlZVVamqqlZVVaqqalVVlaqqWlVVVaqaallVlaqqWlVVaaqqZlVVqaqqalVVpaqqWlVVlaqqWlVVpaqqqlZVVaqqalVVqaqqVlVVqapqVVWlpqqqWlVVpaqqVlpVVaqqqlVVlaqqWlVVlaqqWlVVVaqqmlpVZamqqlVVVqqqWlVVlaqqWlVVpaqmVlVVqqqaVlVWqqpqZVWVlapqVVVVqqqWVVVqqqqpVVVVmaqqVVVVqqpqpVVVqVqqlVpVWqmqpVVWalmqqVZVVVmqqlVVVaqqWlVVqZVWVVappVpVqqpaVVWlqmplVVWqqqpVVaWVqqpaVVWlqqpaVVWpqqpVVZWqqqpWVZWaqlpVVaWqqlZVVamqqppVVVWqqqpVVamqqlZVlaqqqlVVVaqqqmZVVaWqqlWlVVWqqqpaVVWqqmpVVaWqqlpVVaWqamlVVamqqlpVVaWqqlZVVamqalVVlaqqVlVVaqmqalVVWaqqWVWlVlqVaqpaZVWVqqpVVVWpqlVVaaWqVpWVVqVqqmpVlaaqallVqZWqqlpVVamqqlVVlaqqalVVqaqqVlVVqqqqVlVVpqqqqlVVVaqqqlVVlaqqWlVVqZaqqlVVVaqqqlVVpaqqVlVVqqpaVVWqqqpVVZWqqlpVVZWqqqpVVaWqqppVVZWqqmpVlqWqqqqqqqqqqqqqqqqqqg==" },
+  { key:"midtom", rate:15, dac:42, b64:"HpxxozEb0zyl/xXzqAkAkEqVqqrM8tH/3ztrVa2qqqqqghADkCilUqWqslnWq1aty/v/WqtW1aqqqmJUAAApKRWlKlWrrdP+u85nrVarqpayUlJqAIwKjUZTlaqqZplTM/+/n6tVq6qKjkqpSkYJQkJSKlWpqqpanbXVvvHtL3v51KpaxUxVKsWIUJGEVCiLpRaWtVZrPbZb77qdrmrVVFepUsqiUkmKJCSRpEyqSlm12rRtq9bW6rW1al2t1qyqqqpUSkpVlKRQRammFEurqtVaba22tbaqVa2qVVVVVdVUKqXEJKkkpWSqtKqqalXV1nautmpttdZaVU2tLEupUkmpSEoppZJSpVJVVcuqtda22lprrbVa1Va1WqqVqlIpKaWoJEUpqVJVaplWVbVWq7Vara5Wq1arVlVVqqpUKVXKVFKlUqlKVaWqqlbVqlar1dpatVqralVVVVWVqpRSpVJKpVKqVFWqKquqqlataq1Wra3VarWqVdWqKlWlqlKZSilVSqlSKpUqVVVVVU2r1lqtrdZatVrVqqpqVamqSqVKKZVKpVKVqqpKVbWqqlWrWq1atVatVq2qqqqqKlWlUqVKqVKpVKlUVaqqqlpVrdZqtVqtWq1Wq6qpaaaqSlVVqlIplVKpUpUqS1VVVVVVVauqVa3VWq1WtVrVqqqqqipVqTJVqpSqVKpUVaaqmqpmVVWtVq2qzWarqlVVVatSVZWqUqVSqVKpUlWpKlVVVc2sqlWrVW1Vq9WqVatWVVWWqlKVSpUqpUqlSplKVaWqqqpWzarVqrVatWpVq1ZVq6qqVFVZqlKVSpWqVKUqVVNVVVVV1UqrqlarWq1a1ayqWVmqqqpKVaqySpUqVaWqVJWqqqqqZlXVtGrVqtVq1apaVdWqqqqqqlRVKlWqlEqlSpUqVaqqqqpqVavWarVWq9Va1aqqqqpMVakqValSqUqVqlJVVVVVVVVVVatqtWq1qlW1qlZVVVVVVakqVaVSqVSpVJWqylQ1raqqqlXNWq1W1apVtapVVdVSVVWVqqpUpSqpSpWmKlVVqaqqqqpZVa2q1WrVqlVVrapaVVVVpapSqVSpUlWqUlWZqaqqVla1qlWtWrVqtapaVVVVVVWZqlRVqlKpSpUqU6WqqqqqqmpVq6pV1apVq6pVVauqqqqqqqqqUlWlKlWpUlWZqqpKVVVVraqqalWtalWtqlZVq6qqqkpVlapUpUpVqcpMVVVV1cyqqqpV1apqVauqVVXTqqqqqipVVamqqlRVqapSVVVVVVVZqqaqqqqqWllV1apaVVVNraqqqqmqVlWqqqoyVVVVqaqqSlVVVVWpqqpVVdWqmlbVqqqqVVVVVVVVqaqqVFWqKlVVZaqqqqo0K6uqqlZVq6pVVauqVlXVqqqqqlJVVamqVFWlqkpVlaqqqqqqqqqqVlWtqlpVtaqqqqqqqqqqqqqqUlVVVaqqqipVVVWpqqqqVlVVrapqVVW1qqqqVVVVVVVVVaWqUlWlqlSVqqqq0tS0qqqqWlVVtapaVVWrqmpVVVVLVVVVpaqqVFWlKlVVVVpWqqqqVVVVVVWtqmpVVa2qqlVVVVWqqqqqVFWVqqpUVVWlqqqqqqqqVlXVqqpaVauqqlVV1aqqUlVVlaqqSlWpqkpVZqqqqqqqsqqqqmpVVauqVVWrqlVVVVVVVVVVlarKVFWqqkpVVZWqqqqqqqpV1aqqVlWtqlpVVVVVVVVVpaoqVVWqqlRVmaqqKlVVVVWrqlZVrapVtapaVVWrqqqqUlVVlaqqVFWpqkpVVaWqqqqqqqpqVVVVq6pWVbWqqqpVVVVVVVWqqqpKVVWpqlRVlaqqqqqqqqpVVa2qWlW1qmpVVa2qqlRVVZWqSlWqKlVVqaqqqqqqqqqqVlW1qqpV1aqqVlVVVVVVVVWpqipVlaqqSlVVVaqqqqpqVVVVtaqqWlVVs6qqWlVVVVVlqqqqUlWlqqpUVVWqqqqqqqpqVVXVqqpVVVWrqqpVVVVVVVWpqqpKVVWpqqpUVVVVVWVVVVVVVVWtqqpmVVW1qqqqqqqqqipVVVWVqqqqSktVVVVVtaqqqqqqVlVVVVVVq6qqqqqqqlJVVVVVVVWpqqqqqkpVVVVVVVVVVVVVq6qqVlVVVauqqqqqqqqqqipVVVVVlaqqqqqqqiqtVFVVVVW1qqqqqmpVVVVV1aqqqqqqqqoqVVVVpaqqUlVVVVVVVVXVrKqqqlVVVdWqqqqqqqqqqqpUVVVVqqqqqlJVVVVVVVVVVbWqqqqqVlVVVVVVq6qqqqqqqlRVVVWlqqqqqlJVVVVV06qqqqqqWlZVVVVVVVVVVVVVVVVVVVVVlaqqqqqqqqqqSrW0qqqqqqqqplVVVVVVraqqqqqqVFVVVVWpqqqqqqqqqqqqqqqqqqqqqlVVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqqqqqqqqqqqWlVVVVVVVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqqqWVlVVVVVVVVVVVVVVVWWlpqqqqqqqqqqqalVVVVVVVVVVVVVVVVVVVVWpqqqqqqqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVVVVVWWmqqqqqqqqqqqqWVVVVVVVVVVVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqqqqlZVVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVVVVVVVVVlaqqqqqqqqqqqqqqqqqqqqpWVVVVlaqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVVVVllaqqqqqqqqqqplpVVVVVVVVVVVVVqWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqqqqWlVVVVVVVVVVVVVVVVVVVVWVqqqqqqqqqqqqqqqqqqqqqqqqqqpqpqWqqlVVVVVVVVVVVVVVVVVVVVVVVVVlqVqqqqqqqqqqqqqqqqqqqqpqpqqmqaqaqqpqVaWqqqqqqqqqqqqpqqqqqqqqWqpqVVVVVVVVVVVVVVVVVVVVVVWVqqqqqqqqqqqqqqqqqqqqWVVVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqqqqqqqqWlZVVVVVVVVVVVVVVVVVVVVaqaqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqqqpVWVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVqqqqqqqqqqqqqqqqqmpWVVVVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVZaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqqqqqqlpVVVVVVVVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVVVVlaqqqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlVVVVVVVVVVVVVVVVVVVVVVVWWpqqqqqqqqqqqqqmVVVVVVVVVVVVVVVVVVlVVZVVVVpaWVqqqqqqqqqqqqqqqqqqqqalVVVVVVVVVVVVVVVVVVVVVVqqqqqqqqqqqqqqqqqqqqqqqqalVVVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqqlZVVVVVVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqqqqqqaqqqqqamqlVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqqqqqqqqqqqqWlVVVVVVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqqqqqpmVVVVVVVVVVVVVVVVlaqqqqqqqqqqqqqqqqqqalVVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqpWVlVVVVVVVVVVVVVVVVVVqqqqqqqqqqqqqqqqqqqqqqppVVVVVVVVVVVVVVVVVVWpqqqqqqqqqqqqqqqqWlVVVVVVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqqqqqqqqplZVVVVVVVVVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqqqqqZlVVVVVVVVVVVVVVVVVVVZWqqqqqqqqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVVVVVpqqqqqqqqqqqqqqqqqqqqqqqalpVVVVVVVVVVVVVVVVVVVVVVVVVVVWVqqqqqqqqqqqqqqqqqqqqqppVVVVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqqqqqqqWlVVVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVVVVVqqqqqqqqqqqqqqqqqqqlqqqqqqqqqqqqqqqqqlqpWlZVVVVVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqqqqqqpWVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVVVWVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmqWlVVVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVVWpqqqqqqqqqqqqqqpWVVVVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVVVVlaqqqqqqqqqqqqqqqqqqalVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqqqqlVZVVVVVVVVVVVVVVVVVVVVVlaqqqqqqqqqqqqqqqqqqqmpWVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVWVqg==" },
+  { key:"hightom", rate:15, dac:42, b64:"pZmNmWbspP9iphMAUFWqKs1P/36rWtWqqqqCJEAolSpVpVXzWlb3fq/VqlpVVSkFAFFKUVapta36n3OrVtWqylJRBRIWZTJVpaqVjtX+/6xq1VIcU5qSEoKIpUpVVdVabebt7stus1pVZqpSkUiKRIYaU8OytWadbb3dZqtm2apMqWIsKRJRRGVUlabTcmvTttq2VT2tWlU1TaWkqiiJKklLqayqtmprbbVWrWrWVNW0qpJKSUlGqahSq6qqVa1tra1Wra1WVS3NlCqlFKWkUimlStWyqrW2Vmtt1WpVq9WqqipVUiopKUmlqlJVVVWrVqtWbbVqrWpVVVWlSpWqlEqlSqWqsqqaZbVarbVqrVqrqqqqUqVSKamUUqkqVVVVVWtaa9XaWq1WraqqqlKVKlVKpVKlUqlKVVVVzaqtWWu1alWrqmlVqipVplSpVKmqqqqqqqyqqlatarVa1aqpmaqqKlWpUqVUqlSpTDVVtWrVWq3V2qxarbKqKlWlKqVUKqlSlaoyVTWtqlar1Vpr1apWVVVVqUqVSlWqUlWmqqqqqqyqVlWrarWqWdWqqqqqSlWlUqVKlcpUVaWpqmpVq9Vaq7VqtbKqSlWZSqlUKZVKVaWqqqyqWjVbVWutatWqqqqqKlVVpspUmqpKVaWZmqyqqqpWVatWq1pVq6qqKjNVlapUqmQqVaqqmllVtapVWy5bnapVTTVVlapKqVKpVKlUqappVVXVqmrVslarWtOqqqpSVaZKVaaqslRVVVqqplZZWdWqWlWrVlVVLS2rqlSVUqVKlSplqaqqalW16azVqlWrqlVaqVRVpaZSpaoqVZWmmpqqamZVq2qVVdUyraoqpyqzqqpKU6WqKlWqqppWpVnV1KpWNbOqWVVVVZmqqlJVqSpVVaqqqlVVU1VVNauqqqVWtapVVZVVqZqqylSlVFVVVVVNq8zKqlZVVlWrpapMVVUqy6qqqqqqVlVVVZapqiorVVVVVVa1qllWtZpV1TQrq1KVKpUqVSpVmWpVVbVqrWq1qlpaWdW0VFWqVKlUU1Wtqqqq0rJWVVVlWWmVqqqqaallVbO0yiorU5VWZWaqUk1VVVVVzayqapZVVTVNraoqU1VV1VQ1K6tMVVWpKlNVVaqaabWsqlWrqqpaVZWqSlWWyjJVVaWqqlWzqlo1TVXTVNVUVU1VVVVTNU2TVVmqqqqqqlJLVVVVVcusqlZVVU2zmlVVVaqqqkpVqdRUVVlVlWZVVdWqWlU1rcpK0zRVVVWlqaqqqqpamlVlqqqqrKqqqqqqVVU1NVW1TNPKNFVVVVmqylRVVVVVVtW0qqZVVVVTVVVTtayqqqqqqlRWqaqqUlVVVVVVVVVVq6pVq6pVNU1VpaoqVZWqUlVVqZaqZVZVtaqqVdWsqmZlVZWpqkxVaamqylRVVVVVVVVV1aqqVlWrqqqppqqqqkpVVZWqKlWVqaqqqlVV1aqqVa2qVlVVVamqykpVpaoqVVVVVVVVVVWtqqpVVdWyqqqqqqqqKlVVqkpVVVVVVa2qqlpV1ayqqqpSS1VVVaqqqmqqqqqqqqqqqqqqqlS1qqqqqlZV1aqqqqqqqqpMVZWpqkorTVWtqqqqqlqmVVWpqqpqVlVVVVVVVVVVVamqqqqqqqqqrKpqVVWtqqqqqqosVVWpqqrKKlWttLSqqmpZVlVVVVVVVVVVVVVVqqqqqqqqqqqqqqqqqWqqWmqWVVVVVVVVVVVVVVWlVqqqqqqqqqqqalVVVVNVVVVVVaqqqqpSVVWrqqpqVVVVVVVVVVNVVZVWaqqqqqqqqlpVVVVVVVVqqqqqqqqqqmpqpVlVVVVVVVmpqqqqqqqqqllVVVVVVVVVVVVVVVZZqqqqqqqqqqqqqqpaVVVVVVVVVVVVVZmqqqqqVmWplVVpqqqqqqqqqqqqqmpVVVVVVVVVVVVVVaqqqqqqqsqsqqpVVVVVVbVUVVVVVamqqqqqqqqqqqqqllVVlVVVWmlVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqpVVVVVVVVVVVVVmaqqqqqqalmpqqqqalVaVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqpZVVVVVVVVVVVVaqpqqqqqqqqqqpWVVVVVVVVVVVVVaWqqqqqqqqqqqqqqqpWVVVVVVVVVVVVVVWqqqqqqqqqqqpWVVVVVVVVVVVVlaqqqqqqqqqqqqpqVVVVVVVVVVVVVamqqqqqqqqqqqqqqlVVVVVVVVVVlaqqqqqqqqqqqmpVVVVVVVVVVVVVVaqqqqqqqqqqqqqqalVVVVVVVVVVVVVVpaaqqqqqqqqqqqqqqqpWVVVVVVVVVVVVVaqqqqqqqqqqqqqqalZVVVXVVFVVVVWVqqqqqqqqqqqqqqqqqlpVVVVVVVVVVVWpqqqqqqqqqmZVVVVVlaqqqqqqqqqqqqqqqmpVVVVVVVVVVVVqWaqqqqqqqqqqqqpWVVVVVVVVVVVVVVVVVVWpqqqqqqqqqqqqqqqqWlVVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqqqqVVVVVVVVVVVVVamqqqqqqqqqqqqqqqpWVVVVVVVVVVVVVVVVVVWlqaqqqqqqqqqqWVZVVVVVVVVVWVlVVaqlqqqqqpqWVlVVVVVVVVVVVVWlqaqqqqqqqqqqqlpVVVVVVZlWlaqqqqqqqqqqqqqmVVVVVVVVVWVZpaqqqqqqqmpmVVVVVZVWZVVVVVWVqqpqqVVVVVVVVVVVVVVVVZWpqqqqqqqqqqqqqqpaVVVVVVVVVVVVVWlZqaqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqlVVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqlVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqmpalqVVlapWpaqqqqpVVVVVVVVVVVVVVVWVqqqqqqqqqqqqqlZVVVVVVVVVVVVVlaaqqqqqqqqqqqqqqpZVVVVVVVVVVVVVVZqqqqqqqqqqqqqqqmlVVVVVVVVVVVVVVVWpqpqqaWqVaVVVVaqqqqqqqqqqaVVVVVVVVVVVVVWpqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqWllVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqlVVVVVVVVVVVVVVVaWqqqqqVpZVaaqqqqqqqqqqqppVVZVlVVVVVVVVVWWqqqqqqqqqqqpWVVVVVVVVVVVVVVWZqqqqqqqqqqqqqlVVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVVVVqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVaWqqqqqqqqqqqpaVVVVVVVVVVWlqqqqqqqqqqpWVVVVVVVVVVVVVVWqqqqqqqqqqqpaqpZVVVVVVVVVVVVVVamqqqqqqqqqqqqqqqqmqmZVVVVVVVVVVVVVVVmVVaqqqqqqqqqqqqqqqmpZVVVVVVVVVVVVVpWqqqqqqqqqqqpqVVVVVVVVVVVVVVVVqqqqqqqqqqqqqlpVVVVVVVVVVZamqqqqmqpqqqqqqqqqaVqZVlVVVVVVVVVVVZWqqqqqqqqqqqpWVVVVVVVVVZWqqqqqqqqqqqpWVVVVVVVVVVVVpaqqqqqqqqqqqlVVVVVVVVVVVVWpqqqqqqqqqqpaVVVVVVVVVVVVVaqqqqqqqqqqqqqqVVVVVVVVVVVVVVWWqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVVamqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqpZVlVVVVVVVVVVVVWVZqqqaqVVVVVVVZmqqqqqqqqqqqpqVVVVVVVVVVVVVVVZqqqqqqqqqqqqqqqqqqppVVVVVVVVVVVVVVVVZamqqqqqqqqqqqqqqlVVVVVVVVVVVVVVqaqqpqqqqqqqqqqqqqqqqppWWlVVVVVVVVVVpVWaqqqqqqqqqqqqqqqqqlVVVVVVVVVVVVWVpVVVZaWqqqqqqqqqqqqaVlVVVVVVVVVVVZWqqqqqqqqqqqqqqlZVVVVVVVVVVVVVVVVVVVVVVVVVpaqqqqqqqqqqqmpVWVVVVVVVVVVVVVWpqqqqqqqqqqqqalVVVVVVVVVVVVVVqqqqqqqqqqqqqlVVVVVVVVVVVVWlqqqqqqqqqqqqqqpqVVVVVVVVVVVVVWWpqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVWVqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVWlqqqqqqqqqqqqqqqqqlpVVVVVVVVVVVVVqZqqqqqqqqqqqqqqqqqqqqqqaqqqqmqpVlVVVVVVVVWlqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVpZmqqqqqqqqqqqqqqmpqVVVVVVVVVVVVVVVVpaqqqqqqqqqqqlpZVVVVVVWqqqqqqqqqVVVVVVVVlaVVpqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqmpVVaVqVaVlWVlVVVVVVaWVqqaqqqqqqaqmVVVVVVVVVVVVVVWpqqqqqqqqqqmqqqpWVWWpqqqqqmZVVVVVVVVVVVVVlaqaqqqqqqqqqqqqqmlVVVVVVVVVVVWVmVqpqqqqqqqqqlZVVVVVVVVVVVVVpaqqqqqqqqqqqqppVVVVVVVVVVVVVVVVqqqqqqqqqqqqqqqqaVVVVVVVVVVVVVVVVaWqqqqqqqqqqqqqqlZVVVVVVVVVVVVVVamqqqqqqqqqqqqqqlZVVVVVVVVVVVVVVVmpqqqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVVVVVVVVVlaqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqqmmpqqpZVVVVWlVVVVVVVVVVVaqqqqqqqqqqaqlVVVVVVVVVVVVVqqqqqqqqqqqqqqqqalZVVVVVVVVVVWWqqqqqalVaZVVVVZlWVamqqqqqqqqqqqqqVVWpqqqqqqpqlaqqqpqqVVVVVVVqqqqqmqlqVVVVVVVVVVVVVWWqqqqqqqqqqqqqWlVVVVVVVVVVVZWqqqqqqqqqqqqqqmpVVVVVVVVVVaWqqqqqqqqqqqpaVVVVVVVVVVVVlaqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVWVqqqqqqqqqqqqqqqqVlVVVVVVVVVVVZWqqqqqqqqqqqpVVaaqqqqqqqqqqqqqqmpaVVVVVVVVVVVVpaqqqqqqqqqqqqqqVVVVVQ==" },
+  { key:"cowbell", rate:15, dac:40, b64:"aqlaVVXV8AN4/gD+xwM8HvB/EAC+H+D8f/gAPI8/APwBvgH+P8MB8P8Bjj8+AN7HY3gAwv8DfP8A4AP/YeAPPwC/fwCfP4ADfuA/AL7vA/DxxwdA/zMPgA/sCvj/DeAD+M8D/uEDkP8NiB+An/zAix/A8ePgD2/4AcwfH4B/Ag8Df/AHeC/+AL4+fgD43wEOOPqB0n38APgB/vvADj8A/n+A4Afw4/wQfgDv/AP4Q8MP8NuHD8CHD7jhDx/A68EfwJ/hB/C/BYQfwD8ofuMHcPwA/y/g+AHo/wU4+AD/gP/wAaw/+AB/OPwAf/rDB2D8BeR5fADrB+cDzB9/AP46SMUP4E/IDz/AHX6A/4OGH6B+LRrKD+Af4N8DcPnhLnD44Qfgn97gAXj+gHP8AVz+8CgR/PkBel4LmmoF/qA+L4BbHz6Avzr8AKc+SQfngE88/gdg9QUf9AEffwB/VWn4AfgPtPUI8PmDD2bghx/wV8MF1XHaMMN/wFL9wA/g/sMH8KE5Vek4eNCtP4ANf/ABP/D5AbxPPDH8AP6D6gcUmxv3wIM+/AB/FS0HtfINOPkDfPGG4wfgPz6AP+CLZgsPHtT9YLEsLy7oteAf4KfGxTB+wF3qD3BB+7AvOPDDB/QP1bSowu8C/Ac4a1Xm4QP4+wH4B7gjb+CFB/sDflCbswpOP/gA/uEuqA0+cHp+wCsRt/qIB3wfwPeBS26g46sCP7jFWmU+8AGPH8g/itL46HjA5wPthVb4B3jUp4H4h+pJPMwPsPxD+FiF9gN7wPMD+Bd6gh8sO/iqMF2qpctB/sD4gb2DHtBHHxUcf6DnRcl5kFkfPwDvYR3q6IMH6B+2tHDBPWoNHzbAP/yCGX4kqfUDHVujeFapHgee4g8OLxx+SuB+C7jRDzzcSPUHB/RLlg3HXfAgvwovasUHF61+wMPygnvh4A+hnj6gXWXDSo/KH8CzfsA6ebAHPtHNAf7wUUa7UD/g0S9odBz+AT4s/IEffPiAOvkHTH7hCH9MbqhoDz7wkzpW8A/6geCvDmiPRwcq34qLDD/WCquHa7DwaSclzeoNqH5CF7rDq5Lh8TyoWG/Y4LL8gUR/aA/oq1LR+KEXFbxVF/BKP6jgX1Sy5FUrsVy6QQd/aLlIlV8F+A9KD/bBN9DCX+jCoQ8+eOifILhX6YFb+SCxuldlwPHFD5z0Bxz4rvhgLF0+cKoPPLTY8uEN8EcKfwy+UC88Dj74A44f1JPpQP9Cgd+DDrrxFoE/+IPqAV9e2AH/gcLz6Ad4+AXVB/4Af6CdF3yBf0D5oRehJ71VwAd/wD1VxYM/wD+wjnQ94EpfDeCLP0R+4NWIH/APuCf4LeCRHwf84A9Yhy+58AP6getK5A/YtGsJbvAHpU+VDv6A+sHqQjeWNvgFj5T+hEXLlpZ6oD+wvGD+Al3ww4dU/qCrwOehPeBHPHrg9FFRPrQXYi/qoivwoR/YDSsfbCNtjQ75BXqLNUW+OPAH+gPHF7gfiO5UXcCtS7USpR/yAX/Qww11rsLKxReqqrqwzYStrsQL/KgLfSH8Sk2pValaNcNqZTrwxRfhA38VVH14EdXS5Y4U8B+6GOsF80B/lIeq8oK+JP3AJbmai4txhR/itwC/ga9QLxxvyIV+kB8V+tIsgX80tKMevIKe/MECfsukE35UWuEOTxfyQlp9gT/go6Jb6cEbuAX7B0h/yA3lF+gfcOh1cAdV60MS+5WBW3QHLyG/CzzQrXVog/5Qiep14QP8gU4v8QdsrIpf8OESesH9CvAD36TykvwBll1taB1wu4Zo3RU8cC/ZidB/wJPkNg1emi0lLS9VK8E/UFXXNuBKu6QLXrcAG/tLgVehH1y4xR+w0B9d4CO7ooHfVaQV/IEfqvQDL7TUN+DRm2iwdyH9QNYnEl+9Al6lslapalcQdn9QI61qC5OvaoEn1R0TfsSWKl6tyiSpn2LRR3rAjw31BT34iobtKrS6IvpFwpddcGWTqlZZ8hPgV624iG6uFPGrCp70oiuhLzW08BdVFatUPwr8gQ+ntqJVsiqvEj6ptKN6hF8SXtHVVJV40bakqwV8Dd1US3STiR/4wZol3VJ0UwslfwU/wBe9UuIPNHm1yC4qq6V6gR+hH3iVLmnxgj1ObUJWbVNVVaRnxQ+8Uild+INWJbXpothLXoLU9+AD0m+KJX6oI21V9GJR9UEv5Cv4CacWT/QW8FYnWgV+XUrhVllJv4CvUkJ/NGlphX5BTX4jWqh+0Uq01GuBSy9NVLUX1NFLbpDbUlxVUtdoRX0DtiuqD6H0TwV0bxJuLdCfKuBfpFal4icp3K/AKryNqyj6Kqq0NrEXUvkDLfayKsjdhYsK/oOqlD+gWy1c6YL8tiCqd7BVA9+pkPoH8Ccqm/gBvx7gpVq6UsFfFJW3A/qhUh8VVp8GLdWdaEvgP6TK9EOsVdKLldLqCyzVh1wb8EtVSf0Avw24SdvE9oB6K9HaFvCrULVdwH4i9ehCdbuAL9G2aAv0L7BKL9FTRTtpaqle0E1qJb0D3qSWkl9g7yCtin7QL+BaC612UFuH1PSG1C/QTqpF7gvoi+QrjVT6A17pgr0l5KZWVeoJblX0xE5JH6IfapN0q8iq0hfpQW2WtqRGsyuSj25Quwb0S9pCfUG9gt4qUVOf0KOWaN8CfMl2QbeoS6RvJNtoB/SHqlorFW2y7JEr9AryN8Iq+QV1qZXqqsC2LlvAL+mKqLeJFdqVPlBV7a6ArdIfUNNtIewrqVW1wH5Eta4aVFvRK9WUVqHeJuqEfuAb0lbVBmm13QLyVi2RbSs1kSv1B1SV/YFULb0DaruqiG6jLvQF+hLVpVuoqqzakpbaCnR3kQ31Ej2palNLrMqqvYC2TRVdatVBrtIvoN1UJTepyq5EdatEtVXVQt2ilVL6ViGtaqpV2oraSNWu0hKt9JIpvlKjKm1pD7RaSV11QX2hSvZaQL9Uqouq7AqrWlUVviS9QjdVpai3qkrSE/aCuwP2RG2VLakluyj5FWWp0SX2BVtFq9Je0B7YRS8t8KeKtDWhP+BNqatgj7Qt0bVUBf1UrSS9oB/4VURb9CK9Cfai2sA/RRXVmqYN9RZpie6F2oQ+qVvAW6sJ6hv0CvqKuhJ2qS2pqi4t6FbVKrKl7AH/QqnUtqBfUFeVFrxXkkldqVVS94gmabdUi9Qr0gutWpsE/SpVVHtRqkpX2kLeVKVJq1XVIl1qK9C/QpK6S2qVqmpVUfWWVKFXuoK6p1JStTW1oLsS1S1qqRvUapug7kWmqqqVNlIvaamaLclWWVVaSbVtoaR9oqpsF1GXUq+kVrKVtsCvylRiXdWU1Ccl6UsLtYdasi2he5KqqmqpS3ILdlXqkuqilqpNbCW9ilQ3sVVVlbRLbGlaaVXSS9RNqU3JjrSrqMpWqi2qtqQlbVXRVqlVqaVqi1qR3Yo2STupalVV7FC7ItuSbKmWpdqiVqoVbS1pi9haVZXcIrWVaqpLtEfUpVVJu4nUqp3IVtSupFbSNlUptdUiq7qJquhXqJXULbJWqpW6Qm5pVUV7IVXrilqVqpaqptqBvkJdWVXSXqhU7UXqhPpFtJW6xI7UTa1E2hepKvVKVZF9iaylWrIn1C6qVWpLpUq70C3SLtFaqhuxlqqVWpXaUsrUrZRaoV8itdZKqlK7SVXIX6RqqVWVJdlXSG1VqZa06UqstEtVlbRV2kL6A7WqtlJJrdpKKnVVVYnuUlVJdUuVtNZUSVVvYhPsS1WpqrpSUnuJylol26SqtpKS3aSupMpWTUm7Qlupqi2pSjdVqarqFlKrtZSqWmmTqmoVtWorqaqqqi1VslWpql6oslWpparVUknVLrWSqrRVqWorsqqqdSGrWlXSWqV2IVlXraSqlVyplbZI1bZKUatqlWqVVhO1VVWWbJOqqqqtJLXKtiqqqVqlWjWlpqpqK6pqlRZtVWpLSW0rqVZqSm2rqCWtalWVmqpaqVZVVVJrVVWlVlVRq7VSSVtJt1KqapW0VZVsVRXdpGpVqaqtyFpWJduSbFWVquwqlWTbKpW0pVqVqqW1JKtaVaWqqo20WlOVaqnSVVUpW6VaVUm7UkmrWlWVUtsKtaqtpKqqVlWyldqSSq2tkspaqVWpWlVVSqtVVqlWqqpqLVWqVarUrVJSW6VqlapVi1R1rSpSbVUlrdoqSa1qS6lalZaqVuomUu1SqlZVpVapWlWqVtUktVW2kqpalarUrVLSqlpVlVq1SK1atYpUW5WqaiupqsraUmpVqapWpW0i6q6UslZLqapqS8paVaVqlbKtJNWtpCrtSqpWqapqVVWltFWyVpW0ValKeyVSrVaV0i01kW1V1UpS7Uqqqq1UKdV6idTWKmS3kqpVqlpNqaotlaqVWqWqaStJbZVqqVWpqVqprkpK1VWValWV1FaprSStaqlaq6haqqpuQm3VJNpXqKaqVaWlqlWlytZUlcpWapW0VaWqalWqWqWqtqKqbEuqVlUqW6VqS6pWVcq2irSWqlZVqlpLor0lskrbkmol20pKq7ZSqqpW1SSrtaRKu5KqqlaqLVFbVZWqNqW0VanalKpqVak1paqValWVqlZVtLYKtaotqVaVqlbKaiupqlqVWmpVldRqLamqWpWqWmpVqlVqVUldUylblZVqVapVKW01paqVamqVqq1IrVZVWpWqWpWqtlKqqlVqpapWpapWpWqlWlWValWqaqVWVtLWkrRVldIuqapVSduKrDalqlZVapWqWqVqVaqqWqVaVamqWpVWlaqqVmqVWqWqWlWqrciqVlWqVaotUltLSd2SqlqVtC3JqlVVqlWqlWpVVVJXValqVVWqWqWqVZWqViVrU5XSVpVqVapaJWuVWqlVSVtVqtoS1VZV0takWqlaValqpVaVqlVVKXVLWqqqtgrptlSpWpVqlbK2SlJtVaVqlWqTtFZVVaqVaqVWVVWpqlpLKa22lKpWWVWqqraitLZUKWulVZXUriK1VapWVUVtVapNaalqapWWWlWqalWqlWpVlbK2pFrKVlVVSttKqlpVaqlaqS1R25RWqlaqVSlrK0ltVVWpNqWqWlVVlaqpWpVqVaqq2lKV0lZVUbtK0qpapVaVtNaS0rZUKbVNVSVtVaWlWqVaqVraStRWVSVtKyXVtpRWyVqlVtKtpKqqVVUpdVWV1K6SVVJbpVWqlVqlbFVVSV2VVapWVZWy1pSqaqValVqlllK3UkmtS6qVrFWppWpLqaqlWpWqVWolbUvakrRWpWpVqVqpVlmVtE2qalWlVqpqVZWqVqlaak1ZKW1VS7JWVVVS25KqqlVVqVqpVqVaqVWqVqVWqmqVlVqVqmpVqTYlrVWValVqKW0rVUltVapWVamVqqq2kqqqtSS1TaWqWlVVqqW0raSqalWqalWlqmpVqlWlqtqKslWpqlapVaWqqtZSqQ==" }
+];
+const apuScheduled = [];
+
+function apuEnvelope(){
+  return { start:false, divider:0, decay:0 };
+}
+
+function apuPulse(){
+  return {
+    regs:new Uint8Array(4), enabled:false, length:0, timer:0, period:0, seq:0,
+    env:apuEnvelope(), sweepDivider:0, sweepReload:false
+  };
+}
+
+function APU_Reset(){
+  return {
+    cycles:0, frameCycle:0, frameMode5:false, frameIrqInhibit:false,
+    status:0, last:0, dc:0,
+    pulse:[apuPulse(), apuPulse()],
+    tri:{ regs:new Uint8Array(4), enabled:false, length:0, timer:0, period:0, seq:0,
+      linear:0, linearReload:false },
+    noise:{ regs:new Uint8Array(4), enabled:false, length:0, timer:0, period:0,
+      lfsr:1, env:apuEnvelope() },
+    dmc:{ regs:new Uint8Array(4), enabled:false, irq:false, timer:0, period:APU_DMC_PERIODS[0],
+      output:0, sampleAddr:0xc000, sampleLen:1, addr:0xc000, bytes:0, buffer:0,
+      bufferEmpty:true, shift:0, bits:8, silence:true }
+  };
+}
+
+const apu = APU_Reset();
+
+function APU_DecodeBase64(b64){
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 0xff;
+  return out;
+}
+
+function APU_LoadDmcSamples(){
+  const samples = Object.create(null);
+  let offset = 0;
+
+  for (const spec of APU_DMC_SAMPLE_PACK){
+    offset = (offset + 63) & ~63;                  /* $4012 address granularity */
+    if (offset > 0x3fc0) break;                    /* last legal DMC start: $ffc0 */
+
+    const bytes = APU_DecodeBase64(spec.b64);
+    const lenReg = midiClamp(Math.ceil((bytes.length - 1) / 16), 0, 0xff);
+    const lenBytes = (lenReg << 4) + 1;
+    const addr = 0xc000 + offset;
+
+    for (let i = 0; i < lenBytes; i++){
+      apuDmcMemory[(addr + i) & 0xffff] = i < bytes.length ? bytes[i] : 0x55;
+    }
+
+    samples[spec.key] = {
+      addrReg: offset >> 6,
+      lenReg,
+      lenBytes,
+      rate: spec.rate & 15,
+      dac: spec.dac & 0x7f,
+      cycles: lenBytes * 8 * (APU_DMC_PERIODS[spec.rate & 15] + 1)
+    };
+
+    offset += lenBytes;
+  }
+
+  return samples;
+}
+
+const apuDmcSamples = APU_LoadDmcSamples();
+
+function APU_Schedule(delayCycles, token, fn){
+  apuScheduled.push({
+    time: apu.cycles + delayCycles,
+    token,
+    fn
+  });
+}
+
+function APU_CancelScheduled(token){
+  for (const ev of apuScheduled){
+    if (ev.token === token) ev.cancelled = true;
+  }
+}
+
+function APU_RunScheduled(){
+  for (let i = 0; i < apuScheduled.length; ){
+    const ev = apuScheduled[i];
+    if (ev.time > apu.cycles){
+      i++;
+      continue;
+    }
+
+    apuScheduled.splice(i, 1);
+    if (!ev.cancelled) ev.fn();
+  }
+}
+
+function apuTimerLoHi(lo, hi){
+  return ((hi & 7) << 8) | lo;
+}
+
+function APU_UpdatePulsePeriod(p){
+  p.period = apuTimerLoHi(p.regs[2], p.regs[3]);
+}
+
+function APU_UpdateTriPeriod(){
+  apu.tri.period = apuTimerLoHi(apu.tri.regs[2], apu.tri.regs[3]);
+}
+
+function APU_ClockEnvelope(ch){
+  const r = ch.regs[0];
+  const env = ch.env;
+  if (env.start){
+    env.start = false;
+    env.decay = 15;
+    env.divider = r & 15;
+  } else if (env.divider === 0){
+    env.divider = r & 15;
+    if (env.decay === 0){
+      if (r & 0x20) env.decay = 15;
+    } else {
+      env.decay--;
+    }
+  } else {
+    env.divider--;
+  }
+}
+
+function APU_EnvelopeVolume(ch){
+  return (ch.regs[0] & 0x10) ? (ch.regs[0] & 15) : ch.env.decay;
+}
+
+function APU_PulseTarget(index){
+  const p = apu.pulse[index];
+  const shift = p.regs[1] & 7;
+  if (!shift) return p.period;
+  const change = p.period >> shift;
+  if (p.regs[1] & 8) return p.period - change - (index === 0 ? 1 : 0);
+  return p.period + change;
+}
+
+function APU_PulseMuted(index){
+  const p = apu.pulse[index];
+  return p.period < 8 || APU_PulseTarget(index) > 0x7ff || APU_PulseTarget(index) < 0;
+}
+
+function APU_ClockSweep(index){
+  const p = apu.pulse[index];
+  const r = p.regs[1];
+  const period = (r >> 4) & 7;
+  const target = APU_PulseTarget(index);
+
+  if (p.sweepDivider === 0){
+    if ((r & 0x80) && (r & 7) && !APU_PulseMuted(index)){
+      p.period = target & 0x7ff;
+      p.regs[2] = p.period & 0xff;
+      p.regs[3] = (p.regs[3] & 0xf8) | (p.period >> 8);
+    }
+    p.sweepDivider = period;
+  } else {
+    p.sweepDivider--;
+  }
+
+  if (p.sweepReload){
+    p.sweepReload = false;
+    p.sweepDivider = period;
+  }
+}
+
+function APU_ClockLength(){
+  for (const p of apu.pulse){
+    if (!(p.regs[0] & 0x20) && p.length > 0) p.length--;
+  }
+  if (!(apu.tri.regs[0] & 0x80) && apu.tri.length > 0) apu.tri.length--;
+  if (!(apu.noise.regs[0] & 0x20) && apu.noise.length > 0) apu.noise.length--;
+}
+
+function APU_ClockLinear(){
+  const t = apu.tri;
+  if (t.linearReload) t.linear = t.regs[0] & 0x7f;
+  else if (t.linear > 0) t.linear--;
+  if (!(t.regs[0] & 0x80)) t.linearReload = false;
+}
+
+function APU_ClockQuarter(){
+  APU_ClockEnvelope(apu.pulse[0]);
+  APU_ClockEnvelope(apu.pulse[1]);
+  APU_ClockEnvelope(apu.noise);
+  APU_ClockLinear();
+}
+
+function APU_ClockHalf(){
+  APU_ClockLength();
+  APU_ClockSweep(0);
+  APU_ClockSweep(1);
+}
+
+function APU_ClockFrame(){
+  apu.frameCycle++;
+  if (!apu.frameMode5){
+    switch (apu.frameCycle){
+      case 7457: APU_ClockQuarter(); break;
+      case 14913: APU_ClockQuarter(); APU_ClockHalf(); break;
+      case 22371: APU_ClockQuarter(); break;
+      case 29829: APU_ClockQuarter(); APU_ClockHalf(); break;
+      case 29830: apu.frameCycle = 0; break;
+    }
+  } else {
+    switch (apu.frameCycle){
+      case 7457: APU_ClockQuarter(); break;
+      case 14913: APU_ClockQuarter(); APU_ClockHalf(); break;
+      case 22371: APU_ClockQuarter(); break;
+      case 37281: APU_ClockQuarter(); APU_ClockHalf(); break;
+      case 37282: apu.frameCycle = 0; break;
+    }
+  }
+}
+
+function APU_DmcRestart(){
+  const d = apu.dmc;
+  d.addr = d.sampleAddr;
+  d.bytes = d.sampleLen;
+  d.bufferEmpty = true;
+  d.bits = 8;
+  d.silence = true;
+}
+
+function APU_DmcFetch(){
+  const d = apu.dmc;
+  if (!d.bufferEmpty || d.bytes <= 0) return;
+  d.buffer = apuDmcMemory[d.addr];
+  d.bufferEmpty = false;
+  d.addr++;
+  if (d.addr > 0xffff) d.addr = 0x8000;
+  d.bytes--;
+  if (d.bytes === 0){
+    if (d.regs[0] & 0x40) APU_DmcRestart();
+    else if (d.regs[0] & 0x80) d.irq = true;
+  }
+}
+
+function APU_ClockDmc(){
+  const d = apu.dmc;
+  APU_DmcFetch();
+  if (d.timer > 0){
+    d.timer--;
+    return;
+  }
+  d.timer = d.period;
+
+  if (!d.silence){
+    if (d.shift & 1){
+      if (d.output < 126) d.output += 2;
+    } else if (d.output > 1) {
+      d.output -= 2;
+    }
+  }
+  d.shift >>= 1;
+  d.bits--;
+  if (d.bits === 0){
+    d.bits = 8;
+    if (d.bufferEmpty){
+      d.silence = true;
+    } else {
+      d.silence = false;
+      d.shift = d.buffer;
+      d.bufferEmpty = true;
+    }
+  }
+}
+
+function APU_Clock(){
+  APU_RunScheduled();
+  APU_ClockFrame();
+
+  const t = apu.tri;
+  if (t.timer > 0) t.timer--;
+  else {
+    t.timer = t.period;
+    if (t.length > 0 && t.linear > 0 && t.period > 1) t.seq = (t.seq + 1) & 31;
+  }
+
+  if ((apu.cycles & 1) === 0){
+    for (const p of apu.pulse){
+      if (p.timer > 0) p.timer--;
+      else {
+        p.timer = p.period;
+        p.seq = (p.seq + 1) & 7;
+      }
+    }
+
+    const n = apu.noise;
+    if (n.timer > 0) n.timer--;
+    else {
+      n.timer = n.period;
+      const tap = (n.regs[2] & 0x80) ? 6 : 1;
+      const feedback = (n.lfsr ^ (n.lfsr >> tap)) & 1;
+      n.lfsr = (n.lfsr >> 1) | (feedback << 14);
+    }
+  }
+
+  APU_ClockDmc();
+  apu.cycles++;
+}
+
+function APU_PulseOutput(index){
+  const p = apu.pulse[index];
+  const duty = (p.regs[0] >> 6) & 3;
+  if (!p.enabled || !p.length || APU_PulseMuted(index) || !APU_DUTY[duty][p.seq]) return 0;
+  return APU_EnvelopeVolume(p);
+}
+
+function APU_TriangleOutput(){
+  const t = apu.tri;
+  if (!t.enabled || !t.length || !t.linear) return 0;
+  if (t.period <= 1) return 7.5;
+  return APU_TRI_SEQ[t.seq];
+}
+
+function APU_NoiseOutput(){
+  const n = apu.noise;
+  if (!n.enabled || !n.length || (n.lfsr & 1)) return 0;
+  return APU_EnvelopeVolume(n);
+}
+
+function APU_MixDigital(p1, p2, tri, noise, dmc){
+  const pulseSum = p1 + p2;
+  const pulseOut = pulseSum ? 95.88 / ((8128 / pulseSum) + 100) : 0;
+  const tndDen = (tri / 8227) + (noise / 12241) + (dmc / 22638);
+  const tndOut = tndDen ? 159.79 / ((1 / tndDen) + 100) : 0;
+  return pulseOut + tndOut;
+}
+
+function APU_Output(){
+  const p1 = APU_PulseOutput(0);
+  const p2 = APU_PulseOutput(1);
+  const tri = APU_TriangleOutput();
+  const noise = APU_NoiseOutput();
+  const dmc = apu.dmc.output & 0x7f;
+
+  apuScopeVals[0] = (p1 / 15) * APU_SCOPE_GAIN;
+  apuScopeVals[1] = (p2 / 15) * APU_SCOPE_GAIN;
+  apuScopeVals[2] = (tri / 15) * APU_SCOPE_GAIN;
+  apuScopeVals[3] = (noise / 15) * APU_SCOPE_GAIN;
+  apuScopeVals[4] = (dmc / 127) * APU_SCOPE_GAIN;
+
+  const raw = APU_MixDigital(p1, p2, tri, noise, dmc);
+  apu.dc += (raw - apu.dc) * 0.0015;
+  return apuMixEnabled ? (raw - apu.dc) * apuMixGain * 2.8 : 0;
+}
+
+function APU_Write(addr, data){
+  data &= 0xff;
+  const a = addr & 0xffff;
+
+  if (a >= 0x4000 && a <= 0x4007){
+    const index = a >= 0x4004 ? 1 : 0;
+    const p = apu.pulse[index];
+    const r = a & 3;
+    p.regs[r] = data;
+    if (r === 1) p.sweepReload = true;
+    else if (r === 2) APU_UpdatePulsePeriod(p);
+    else if (r === 3){
+      APU_UpdatePulsePeriod(p);
+      if (p.enabled) p.length = APU_LENGTH_TABLE[data >> 3];
+      p.seq = 0;
+      p.env.start = true;
+    }
+    return;
+  }
+
+  if (a >= 0x4008 && a <= 0x400b){
+    const t = apu.tri;
+    const r = a - 0x4008;
+    t.regs[r] = data;
+    if (r === 2) APU_UpdateTriPeriod();
+    else if (r === 3){
+      APU_UpdateTriPeriod();
+      if (t.enabled) t.length = APU_LENGTH_TABLE[data >> 3];
+      t.linearReload = true;
+    }
+    return;
+  }
+
+  if (a >= 0x400c && a <= 0x400f){
+    const n = apu.noise;
+    const r = a - 0x400c;
+    n.regs[r] = data;
+    if (r === 2) n.period = APU_NOISE_PERIODS[data & 15];
+    else if (r === 3){
+      if (n.enabled) n.length = APU_LENGTH_TABLE[data >> 3];
+      n.env.start = true;
+    }
+    return;
+  }
+
+  if (a >= 0x4010 && a <= 0x4013){
+    const d = apu.dmc;
+    const r = a - 0x4010;
+    d.regs[r] = data;
+    if (r === 0){
+      d.period = APU_DMC_PERIODS[data & 15];
+      if (!(data & 0x80)) d.irq = false;
+    } else if (r === 1) {
+      d.output = data & 0x7f;
+    } else if (r === 2) {
+      d.sampleAddr = 0xc000 + (data << 6);
+    } else if (r === 3) {
+      d.sampleLen = (data << 4) + 1;
+    }
+    return;
+  }
+
+  if (a === 0x4015){
+    apu.status = data & 0x1f;
+    apu.pulse[0].enabled = !!(data & 1);
+    apu.pulse[1].enabled = !!(data & 2);
+    apu.tri.enabled = !!(data & 4);
+    apu.noise.enabled = !!(data & 8);
+    apu.dmc.enabled = !!(data & 16);
+    if (!(data & 1)) apu.pulse[0].length = 0;
+    if (!(data & 2)) apu.pulse[1].length = 0;
+    if (!(data & 4)) apu.tri.length = 0;
+    if (!(data & 8)) apu.noise.length = 0;
+    if (!(data & 16)){
+      apu.dmc.bytes = 0;
+      apu.dmc.bufferEmpty = true;
+      apu.dmc.silence = true;
+      apu.dmc.bits = 8;
+    } else if (apu.dmc.bytes === 0) APU_DmcRestart();
+    apu.dmc.irq = false;
+    return;
+  }
+
+  if (a === 0x4017){
+    apu.frameMode5 = !!(data & 0x80);
+    apu.frameIrqInhibit = !!(data & 0x40);
+    apu.frameCycle = 0;
+    if (apu.frameIrqInhibit) apu.frameIrq = false;
+    if (apu.frameMode5){
+      APU_ClockQuarter();
+      APU_ClockHalf();
+    }
+  }
+}
+
+function startAudio(){
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const ratio = CHIP_RATE / ctx.sampleRate;
+  const apuRatio = APU_CPU_RATE / ctx.sampleRate;
+  let apuFrac = 0;
+  node = ctx.createScriptProcessor(1024, 0, 1);
+  gainNode = ctx.createGain();
+  gainNode.gain.value = document.getElementById('gain').value / 100;
+  node.onaudioprocess = e => {
+    const out = e.outputBuffer.getChannelData(0);
+    for (let i = 0; i < out.length; i++){
+      frac += ratio;
+      while (frac >= 1){
+        frac -= 1;
+        s0 = s1;
+        for (let c = 0; c < CHANNEL_COUNT; c++) chS0[c] = chS1[c];
+        s1 = chipSample();
+        for (let c = 0; c < CHANNEL_COUNT; c++) chS1[c] = chFrame[c];
+      }
+      apuFrac += apuRatio;
+      while (apuFrac >= 1){
+        APU_Clock();
+        apuFrac -= 1;
+      }
+      const apuMix = APU_Output();
+      let v = ((s0 + (s1 - s0) * frac) / MIX_SCALE) + apuMix;
+      if (v > 1) v = 1; else if (v < -1) v = -1;
+      out[i] = v;
+      const sp = scopePos++ & SCOPE_MASK;
+      scopeBuf[sp] = v;
+      for (let c = 0; c < CHANNEL_COUNT; c++){
+        let cv = (chS0[c] + (chS1[c] - chS0[c]) * frac) / CH_SCOPE_SCALE;
+        if (cv > 1) cv = 1; else if (cv < -1) cv = -1;
+        chScopeBuf[c][sp] = cv;
+      }
+      for (let c = 0; c < APU_COUNT; c++) apuScopeBuf[c][sp] = apuScopeVals[c];
+    }
+  };
+  node.connect(gainNode); gainNode.connect(ctx.destination);
+  document.getElementById('power').classList.add('on');
+  document.getElementById('power').textContent = 'RUNNING';
+}
+
+/* ================= UI ================= */
+const INST_NAMES = ["0 · Custom (RAM patch)","1 · Violin","2 · Guitar","3 · Piano","4 · Flute","5 · Clarinet",
+"6 · Oboe","7 · Trumpet","8 · Organ","9 · Horn","10 · Synthesizer","11 · Harpsichord","12 · Vibraphone",
+"13 · Synth Bass","14 · Acoustic Bass","15 · Electric Guitar"];
+const instSel = document.getElementById('inst');
+INST_NAMES.forEach((n,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=n; if(i===3)o.selected=true; instSel.appendChild(o); });
+instSel.onchange = () => document.getElementById('custom').classList.toggle('show', instSel.value === '0');
+
+const CUSTOM_DEFAULT = [0x21,0x21,0x10,0x07,0xF4,0xF2,0x22,0x26];
+const bytesDiv = document.getElementById('bytes');
+CUSTOM_DEFAULT.forEach((b,i)=>{
+  const wrap=document.createElement('div');
+  wrap.innerHTML=`<label>$0${i}</label>`;
+  const inp=document.createElement('input'); inp.type='text'; inp.value=b.toString(16).padStart(2,'0').toUpperCase();
+  inp.onchange=()=>{ const v=parseInt(inp.value,16); if(!isNaN(v)){ qwrite(i, v&0xff); inp.value=(v&0xff).toString(16).padStart(2,'0').toUpperCase(); } };
+  wrap.appendChild(inp); bytesDiv.appendChild(wrap);
+});
+CUSTOM_DEFAULT.forEach((b,i)=>qwrite(i,b));
+
+const rhythmEnable = document.getElementById('rhythmEnable');
+let rhythmReg = 0;
+
+function setRhythmReg(v){
+  const prev = rhythmReg;
+  rhythmReg = v & 0x3f;
+  rhythmEnable.checked = !!(rhythmReg & 0x20);
+  syncRhythmAssignments(prev);
+  qwrite(0x0e, rhythmReg);
+}
+
+function syncRhythmAssignments(prevRhythmReg = rhythmReg){
+  if ((prevRhythmReg & 0x20) || !(rhythmReg & 0x20)) return;
+  releaseRhythmMelodicVoices();
+}
+
+function setRhythmMode(on){
+  setRhythmReg(on ? (rhythmReg | 0x20) : 0);
+}
+
+document.getElementById('gain').oninput = e => { if (gainNode) gainNode.gain.value = e.target.value/100; };
+document.getElementById('power').onclick = startAudio;
+rhythmEnable.onchange = () => setRhythmMode(rhythmEnable.checked);
+const apuEnable = document.getElementById('apuEnable');
+const apuGain = document.getElementById('apuGain');
+const apuDuty = document.getElementById('apuDuty');
+apuMixEnabled = apuEnable.checked;
+apuMixGain = (+apuGain.value || 0) / 100;
+apuEnable.onchange = () => {
+  apuMixEnabled = apuEnable.checked;
+  if (!apuEnable.checked){
+    apuAllNotesOff(true);
+    apuStopDrums();
+    APU_Write(0x4015, 0);
+  }
+};
+apuGain.oninput = () => { apuMixGain = (+apuGain.value || 0) / 100; };
+
+/* fnum/block: f_mus = fs · fnum · 2^(B−1) / 2^18 */
+function noteToFB(midi){
+  const f = 440 * Math.pow(2,(midi-69)/12);
+  let block = 1, fnum;
+  for(;;){
+    fnum = Math.round(f * 262144 / (CHIP_RATE * Math.pow(2, block-1)));
+    if (fnum < 512 || block === 7) break;
+    block++;
+  }
+  if (fnum > 511) fnum = 511;
+  return {block, fnum};
+}
+
+function apuPulseTimerForMidi(midi){
+  const f = 440 * Math.pow(2,(midi-69)/12);
+  return Math.max(0, Math.min(0x7ff, Math.round(APU_CPU_RATE / (16 * f) - 1)));
+}
+
+function apuTriTimerForMidi(midi){
+  const f = 440 * Math.pow(2,(midi-69)/12);
+  return Math.max(0, Math.min(0x7ff, Math.round(APU_CPU_RATE / (32 * f) - 1)));
+}
+
+function apuStatusSet(bit, on){
+  const next = on ? (apu.status | bit) : (apu.status & ~bit);
+  APU_Write(0x4015, next);
+}
+
+function apuElapsedMs(startCycle){
+  return Math.max(0, (apu.cycles - startCycle) * 1000 / APU_CPU_RATE);
+}
+
+function apuMidiVol(attn){
+  return midiClamp(15 - (attn | 0), 0, 15);
+}
+
+function apuHarmonyVolume(attn){
+  return apuHarmonyVolumeFromRaw(apuMidiVol(attn));
+}
+
+function apuHarmonyVolumeFromRaw(raw){
+  if (raw <= 0) return 0;
+  return midiClamp(Math.round(raw * (APU_HARMONY_MAX_VOLUME / 15)), 1, APU_HARMONY_MAX_VOLUME);
+}
+
+const apuVoiceBits = [1,2];
+const apuVoices = [null,null];
+const apuTriStack = [];
+let apuVoiceAge = 0;
+let apuTriReleaseToken = null;
+
+function apuDutyForProgram(program){
+  const p = program | 0;
+  if (gmProgramIsBass(p)) return 2;                 /* bass */
+  if (p >= 16 && p <= 23) return 2;                 /* organs */
+  if (p >= 56 && p <= 63) return 2;                 /* brass */
+  if (p >= 64 && p <= 79) return 1;                 /* reed / pipe */
+  if (p >= 80 && p <= 87) return 1;                 /* synth lead */
+  if (p >= 88 && p <= 103) return 0;                /* pads */
+  if (p >= 24 && p <= 31) return 1;                 /* guitars */
+  if (p >= 40 && p <= 55) return 1;                 /* strings */
+  return 2;
+}
+
+function apuPulseDuty(opts = {}){
+  if (opts.apuIntent === "bass") return 2 << 6;
+  const useProgramDuty = opts.useProgramDuty && opts.program !== undefined;
+  return ((useProgramDuty ? apuDutyForProgram(opts.program) : (+apuDuty.value & 3)) & 3) << 6;
+}
+
+function apuSetTriangleMidi(midi){
+  if (apuTriReleaseToken){
+    APU_CancelScheduled(apuTriReleaseToken);
+    apuTriReleaseToken = null;
+  }
+
+  const t = apuTriTimerForMidi(midi);
+  APU_Write(0x4008, 0xff);                          /* control + max linear counter */
+  APU_Write(0x400a, t & 0xff);
+  apuStatusSet(0x04, true);
+  APU_Write(0x400b, 0xf8 | ((t >> 8) & 7));
+}
+
+function apuStopTriangle(immediate = false){
+  if (apuTriReleaseToken){
+    APU_CancelScheduled(apuTriReleaseToken);
+    apuTriReleaseToken = null;
+  }
+
+  APU_Write(0x4008, 0x00);                          /* triangle has no volume ADSR */
+  if (immediate){
+    apuStatusSet(0x04, false);
+    return;
+  }
+
+  apuTriReleaseToken = {};
+  APU_Schedule(APU_TRI_RELEASE_CYCLES, apuTriReleaseToken, () => {
+    apuStatusSet(0x04, false);
+    apuTriReleaseToken = null;
+  });
+}
+
+function apuSetPulsePeriodOnly(v, noteMidi){
+  if (!v) return;
+  const t = apuPulseTimerForMidi(noteMidi);
+  const slot = v.base === 0x4004 ? 1 : 0;
+  const p = apu.pulse[slot];
+  p.regs[2] = t & 0xff;
+  p.regs[3] = (p.regs[3] & 0xf8) | ((t >> 8) & 7);
+  APU_UpdatePulsePeriod(p);
+}
+
+function apuSetTrianglePeriodOnly(noteMidi){
+  const t = apuTriTimerForMidi(noteMidi);
+  apu.tri.regs[2] = t & 0xff;
+  apu.tri.regs[3] = (apu.tri.regs[3] & 0xf8) | ((t >> 8) & 7);
+  APU_UpdateTriPeriod();
+}
+
+function apuApplyBendForId(id, bend){
+  let triangleTopChanged = false;
+  for (const v of apuTriStack){
+    if (v.id !== id) continue;
+    const base = v.baseNoteMidi !== undefined ? v.baseNoteMidi : midiClamp(v.midi + APU_TRI_OFFSET, 0, 127);
+    v.baseNoteMidi = base;
+    v.noteMidi = midiClamp(base + bend, 0, 127);
+    if (apuTriStack[apuTriStack.length - 1] === v) triangleTopChanged = true;
+  }
+  if (triangleTopChanged && apuTriStack.length){
+    apuSetTrianglePeriodOnly(apuTriStack[apuTriStack.length - 1].noteMidi);
+  }
+
+  for (const v of apuVoices){
+    if (!v || v.id !== id) continue;
+    const base = v.baseNoteMidi !== undefined ? v.baseNoteMidi : v.noteMidi;
+    v.baseNoteMidi = base;
+    v.noteMidi = midiClamp(base + bend, 0, 127);
+    apuSetPulsePeriodOnly(v, v.noteMidi);
+  }
+}
+
+function apuTriNoteOn(midi, id, bend = 0){
+  for (let i = apuTriStack.length - 1; i >= 0; i--){
+    if (apuTriStack[i].id === id) apuTriStack.splice(i, 1);
+  }
+
+  const baseNoteMidi = midiClamp(midi + APU_TRI_OFFSET, 0, 127);
+  const noteMidi = midiClamp(baseNoteMidi + bend, 0, 127);
+  apuTriStack.push({ id, midi, baseNoteMidi, noteMidi, age: apuVoiceAge++ });
+  apuSetTriangleMidi(noteMidi);
+}
+
+function apuTriNoteOff(midi, opts = {}){
+  const id = opts.id;
+  for (let i = apuTriStack.length - 1; i >= 0; i--){
+    const v = apuTriStack[i];
+    if ((id !== undefined && v.id === id) || (id === undefined && v.midi === midi)){
+      apuTriStack.splice(i, 1);
+      break;
+    }
+  }
+
+  if (apuTriStack.length){
+    apuSetTriangleMidi(apuTriStack[apuTriStack.length - 1].noteMidi);
+  } else {
+    apuStopTriangle();
+  }
+}
+
+function apuSetPulseVoiceVolume(v, volume){
+  volume = midiClamp(Math.round(volume), 0, 15);
+  if (v.currentVol === volume) return;
+  v.currentVol = volume;
+  APU_Write(v.base + 0, v.duty | 0x30 | volume);    /* length halt + constant volume */
+}
+
+function apuFinishPulseVoice(slot, v){
+  if (!v) return;
+  APU_CancelScheduled(v.token);
+  apuSetPulseVoiceVolume(v, 0);
+  apuStatusSet(v.bit, false);
+  if (apuVoices[slot] === v) apuVoices[slot] = null;
+}
+
+function apuSchedulePulseAdsr(slot, token){
+  APU_Schedule(APU_ADSR_STEP_CYCLES, token, () => apuPulseAdsrStep(slot, token));
+}
+
+function apuPulseAdsrStep(slot, token){
+  const v = apuVoices[slot];
+  if (!v || v.token !== token) return;
+
+  const elapsed = apuElapsedMs(v.stageStart);
+  let next = v.currentVol;
+
+  if (v.stage === "attack"){
+    const k = Math.min(1, elapsed / APU_HARMONY_ATTACK_MS);
+    next = Math.round(v.targetVol * k);
+    if (k >= 1){
+      v.stage = "decay";
+      v.stageStart = apu.cycles;
+    }
+  } else if (v.stage === "decay"){
+    const k = Math.min(1, elapsed / APU_HARMONY_DECAY_MS);
+    next = Math.round(v.targetVol + (v.sustainVol - v.targetVol) * k);
+    if (k >= 1){
+      v.stage = "sustain";
+      v.stageStart = apu.cycles;
+      next = v.sustainVol;
+    }
+  } else if (v.stage === "sustain"){
+    next = v.sustainVol;
+  } else if (v.stage === "release"){
+    const k = Math.min(1, elapsed / APU_HARMONY_RELEASE_MS);
+    next = Math.round(v.releaseStartVol * (1 - k));
+    if (k >= 1 || next <= 0){
+      apuFinishPulseVoice(slot, v);
+      return;
+    }
+  }
+
+  apuSetPulseVoiceVolume(v, next);
+  if (v.stage !== "sustain") apuSchedulePulseAdsr(slot, token);
+}
+
+function apuStopVoice(slot){
+  const v = apuVoices[slot];
+  if (!v) return;
+  apuFinishPulseVoice(slot, v);
+}
+
+function apuReleaseVoice(slot, immediate = false){
+  const v = apuVoices[slot];
+  if (!v) return;
+  if (immediate){
+    apuStopVoice(slot);
+    return;
+  }
+  if (v.stage === "release") return;
+
+  APU_CancelScheduled(v.token);
+  v.stage = "release";
+  v.stageStart = apu.cycles;
+  v.releaseStartVol = Math.max(0, v.currentVol);
+  v.token = {};
+
+  if (v.releaseStartVol <= 0) apuFinishPulseVoice(slot, v);
+  else apuSchedulePulseAdsr(slot, v.token);
+}
+
+function apuAllocVoice(){
+  for (let i = 0; i < apuVoices.length; i++){
+    if (!apuVoices[i]) return i;
+  }
+
+  let old = 0;
+  for (let i = 1; i < apuVoices.length; i++){
+    if (apuVoices[i].age < apuVoices[old].age) old = i;
+  }
+  apuReleaseVoice(old, true);
+  return old;
+}
+
+function apuNoteOn(midi, opts = {}){
+  if (!apuEnable.checked) return;
+
+  const id = opts.id || ("apu:" + midi);
+  const rawVol = apuMidiVol(opts.vol !== undefined ? opts.vol : 0);
+  if (rawVol <= 0) return;
+
+  const bend = opts.bend || 0;
+
+  /* melodic overflow offloaded to pulse must not hijack the bass triangle */
+  if (!(opts.forcePulse && opts.apuIntent !== "bass")) apuTriNoteOn(midi, id, bend);
+
+  const same = apuVoices.findIndex(v => v && v.id === id);
+  if (same >= 0) apuStopVoice(same);
+
+  if ((opts.fmFreeBefore === undefined || opts.fmFreeBefore > 0) && !opts.forcePulse) return;
+
+  const targetVol = apuHarmonyVolumeFromRaw(rawVol);
+  if (targetVol <= 0) return;
+
+  const slot = apuAllocVoice();
+  const baseNoteMidi = midiClamp(midi + APU_HARMONY_OFFSETS[slot], 0, 127);
+  const noteMidi = midiClamp(baseNoteMidi + bend, 0, 127);
+  const base = slot ? 0x4004 : 0x4000;
+  const bit = apuVoiceBits[slot];
+  const duty = apuPulseDuty(opts);
+  const t = apuPulseTimerForMidi(noteMidi);
+  const voice = {
+    id,
+    midi,
+    baseNoteMidi,
+    noteMidi,
+    base,
+    bit,
+    duty,
+    age: apuVoiceAge++,
+    targetVol,
+    sustainVol: Math.max(1, Math.round(targetVol * APU_HARMONY_SUSTAIN)),
+    currentVol: -1,
+    releaseStartVol: 0,
+    stage: "attack",
+    stageStart: apu.cycles,
+    token: {}
+  };
+
+  apuVoices[slot] = voice;
+  APU_Write(base + 0, duty | 0x30);                  /* start silent, host ADSR raises volume */
+  APU_Write(base + 1, 0x00);                         /* sweep disabled */
+  APU_Write(base + 2, t & 0xff);
+  apuStatusSet(bit, true);
+  APU_Write(base + 3, 0xf8 | ((t >> 8) & 7));        /* long length reload + timer high */
+  apuSchedulePulseAdsr(slot, voice.token);
+}
+
+function apuNoteOff(midi, opts = {}){
+  const id = opts.id;
+  apuTriNoteOff(midi, opts);
+
+  const slot = apuVoices.findIndex(v => {
+    if (!v) return false;
+    if (id !== undefined) return v.id === id;
+    return v.midi === midi;
+  });
+  if (slot >= 0) apuReleaseVoice(slot);
+}
+
+function apuAllNotesOff(immediate = false){
+  for (let i = 0; i < apuVoices.length; i++) apuReleaseVoice(i, immediate);
+  apuTriStack.length = 0;
+  apuStopTriangle(immediate);
+}
+
+function apuNoiseIndexForDrum(note){
+  switch (note | 0){
+    case 35: case 36: return 12;       /* kick-ish low noise */
+    case 38: case 39: case 40: return 4;
+    case 41: case 43: case 45: case 47: case 48: case 50: return 10;
+    case 42: case 44: case 46: return 2;
+    case 49: case 51: case 52: case 55: case 57: case 59: return 1;
+    default: return 6;
+  }
+}
+
+function apuNoiseModeForDrum(note){
+  switch (note | 0){
+    case 42: case 44: case 46:
+    case 49: case 51: case 52: case 55: case 57: case 59:
+      return 0x80;
+    default:
+      return 0x00;
+  }
+}
+
+let apuNoiseEnvToken = null;
+let apuDmcEnvToken = null;
+
+function apuDmcSampleForDrum(note){
+  switch (note | 0){
+    case 35:
+    case 36:
+      return apuDmcSamples.kick;
+    case 38:
+    case 40:
+      return apuDmcSamples.snare;
+    case 39:
+      return apuDmcSamples.clap;
+    case 41:
+    case 43:
+    case 45:
+    case 47:
+      return apuDmcSamples.midtom;
+    case 48:
+    case 50:
+      return apuDmcSamples.hightom;
+    case 56:
+      return apuDmcSamples.cowbell;
+    case 37:
+    case 75:
+    case 76:
+    case 77:
+      return apuDmcSamples.woodblock;
+    default:
+      return null;
+  }
+}
+
+function apuTriggerDmcSample(sample, eff){
+  if (!sample) return false;
+
+  if (apuDmcEnvToken) APU_CancelScheduled(apuDmcEnvToken);
+
+  const dac = midiClamp(Math.round(sample.dac * (eff / 127)), 0, 0x7f);
+  APU_Write(0x4015, apu.status & ~0x10);            /* retrigger DMC cleanly */
+  APU_Write(0x4010, sample.rate);                   /* IRQ off, loop off */
+  APU_Write(0x4011, dac);                           /* initial DAC, velocity-scaled */
+  APU_Write(0x4012, sample.addrReg);
+  APU_Write(0x4013, sample.lenReg);
+  APU_Write(0x4015, apu.status | 0x10);
+
+  apuDmcEnvToken = {};
+  APU_Schedule(sample.cycles + APU_ADSR_STEP_CYCLES, apuDmcEnvToken, () => {
+    if (!apuDmcEnvToken) return;
+    apuStatusSet(0x10, false);
+    APU_Write(0x4011, 0);
+    apuDmcEnvToken = null;
+  });
+
+  return true;
+}
+
+function apuScheduleNoiseDecay(token){
+  APU_Schedule(APU_ADSR_STEP_CYCLES, token, () => {
+    if (apuNoiseEnvToken !== token) return;
+
+    const k = Math.min(1, apuElapsedMs(token.startCycle) / APU_DRUM_DECAY_MS);
+    const vol = Math.round(token.startVol * (1 - k));
+    if (vol <= 0){
+      APU_Write(0x400c, 0x10);
+      apuStatusSet(0x08, false);
+      apuNoiseEnvToken = null;
+      return;
+    }
+
+    APU_Write(0x400c, 0x10 | vol);
+    apuScheduleNoiseDecay(token);
+  });
+}
+
+function apuStopDrums(){
+  if (apuNoiseEnvToken) APU_CancelScheduled(apuNoiseEnvToken);
+  if (apuDmcEnvToken) APU_CancelScheduled(apuDmcEnvToken);
+  apuNoiseEnvToken = null;
+  apuDmcEnvToken = null;
+  APU_Write(0x400c, 0x10);
+  apuStatusSet(0x08, false);
+  apuStatusSet(0x10, false);
+  APU_Write(0x4011, 0);
+}
+
+function apuDrumNoteOn(ch, note, vel){
+  if (!apuEnable.checked) return;
+
+  const eff = midiEffectiveVelocity(ch, vel);
+  const sample = apuDmcSampleForDrum(note);
+  const dmcPlayed = apuTriggerDmcSample(sample, eff);
+  const noiseMax = dmcPlayed ? Math.max(2, Math.round(APU_DRUM_MAX_VOLUME * 0.45)) : APU_DRUM_MAX_VOLUME;
+  const vol = midiClamp(Math.round(eff / 127 * noiseMax), 1, noiseMax);
+
+  if (apuNoiseEnvToken) APU_CancelScheduled(apuNoiseEnvToken);
+
+  apuStatusSet(0x08, true);
+  APU_Write(0x400c, 0x10 | vol);                    /* noise transient / hats */
+  APU_Write(0x400e, apuNoiseModeForDrum(note) | apuNoiseIndexForDrum(note));
+  APU_Write(0x400f, 0x28);                          /* reload length counter */
+
+  apuNoiseEnvToken = { startCycle: apu.cycles, startVol: vol };
+  apuScheduleNoiseDecay(apuNoiseEnvToken);
+}
+
+const voices = new Array(CHANNEL_COUNT).fill(null);
+let vAge = 0;
+
+function visibleMidiIsStillHeld(midi){
+  return voices.some(v => v && v.midi === midi);
+}
+
+function activeVoiceCount(){
+  return (rhythmReg & 0x20) ? 6 : CHANNEL_COUNT;
+}
+
+function fmFreeVoiceCount(){
+  const limit = activeVoiceCount();
+  let free = 0;
+  for (let i = 0; i < limit; i++){
+    if (!voices[i]) free++;
+  }
+  return free;
+}
+
+function releaseVoice(ch){
+  if (!voices[ch]) return;
+
+  const m = voices[ch].midi;
+  const id = voices[ch].id;
+  qwrite(0x20 + ch, voices[ch].reg20);
+  voices[ch] = null;
+  apuNoteOff(m, { id });
+  setKeyUI(m, visibleMidiIsStillHeld(m));
+}
+
+function releaseRhythmMelodicVoices(){
+  for (let ch = 6; ch < CHANNEL_COUNT; ch++) releaseVoice(ch);
+}
+
+const VOICE_PRIORITY = { percussion:100, bass:90, melody:80, chord:50, pad:40, fx:20 };
+
+function voiceStealScore(v){
+  const pri = v.intent !== undefined && v.intent !== null ?
+    (VOICE_PRIORITY[v.intent] !== undefined ? VOICE_PRIORITY[v.intent] : 60) : 60;
+  return pri - (vAge - v.age) * 0.01;   /* older voices lose ties */
+}
+
+function allocVoice(incomingPriority){
+  const limit = activeVoiceCount();
+
+  for (let i = 0; i < limit; i++){
+    if (!voices[i]) return i;
+  }
+
+  let victim = 0;
+  let victimScore = Infinity;
+  for (let i = 0; i < limit; i++){
+    const s = voiceStealScore(voices[i]);
+    if (s < victimScore){
+      victimScore = s;
+      victim = i;
+    }
+  }
+
+  /* semantic notes never kill clearly higher-priority voices (pad must not steal bass/melody) */
+  if (incomingPriority !== undefined && victimScore > incomingPriority + 5) return -1;
+
+  releaseVoice(victim);
+  return victim;
+}
+
+function noteOn(midi, opts = {}){
+  const id = opts.id || ("ui:" + midi);
+
+  if (voices.some(v => v && v.id === id)) return id;
+
+  startAudio();
+
+  const inst = opts.inst !== undefined ? opts.inst : (+instSel.value);
+  const vol  = opts.vol  !== undefined ? opts.vol  : (+document.getElementById('vol').value);
+  const fmFreeBefore = fmFreeVoiceCount();
+
+  const bend = opts.bend || 0;
+
+  if (opts.apuEligible){
+    apuNoteOn(midi, {
+      id,
+      vol,
+      bend,
+      fmFreeBefore,
+      program: opts.program,
+      useProgramDuty: opts.useProgramDuty,
+      apuIntent: opts.apuIntent
+    });
+  }
+
+  const priority = opts.apuIntent !== undefined && opts.apuIntent !== null ?
+    VOICE_PRIORITY[opts.apuIntent] : undefined;
+  const ch = allocVoice(priority);
+
+  if (ch < 0){
+    /* FM full of higher-priority voices: offload melodic overflow to APU pulse if possible */
+    if (!opts.apuEligible && (opts.apuIntent === "melody" || opts.apuIntent === "chord")){
+      apuNoteOn(midi, {
+        id,
+        vol,
+        bend,
+        fmFreeBefore: 0,
+        forcePulse: true,
+        program: opts.program,
+        useProgramDuty: opts.useProgramDuty,
+        apuIntent: opts.apuIntent
+      });
+      return id;
+    }
+    return null;
+  }
+
+  const {block, fnum} = noteToFB(midi + bend);
+
+  const sus = document.getElementById('sus').checked ? 0x20 : 0;
+  const reg20 = ((fnum >> 8) & 1) | (block << 1) | sus;
+
+  voices[ch] = {
+    id,
+    midi,
+    reg20,
+    age: vAge++,
+    intent: opts.apuIntent || null
+  };
+
+  qwrite(0x30 + ch, ((inst & 0x0f) << 4) | (vol & 0x0f));
+  qwrite(0x10 + ch, fnum & 0xff);
+  qwrite(0x20 + ch, reg20 | 0x10);          /* KON=1 */
+
+  setKeyUI(midi, true);
+
+  return id;
+}
+
+function noteOff(midi, opts = {}){
+  const id = opts.id;
+
+  const ch = voices.findIndex(v => {
+    if (!v) return false;
+    if (id !== undefined) return v.id === id;
+    return v.midi === midi;
+  });
+
+  if (ch < 0){
+    /* note may live only on the APU (overflow offload or FM voice already stolen) */
+    apuNoteOff(midi, opts);
+    return;
+  }
+
+  releaseVoice(ch);
+}
+
+function allNotesOff(){
+  for (let ch = 0; ch < CHANNEL_COUNT; ch++) releaseVoice(ch);
+  apuAllNotesOff();
+}
+/* ================= MIDI import / SMF player ================= */
+
+const midiFileInput    = document.getElementById('midiFile');
+const midiPlayBtn      = document.getElementById('midiPlay');
+const midiStopBtn      = document.getElementById('midiStop');
+const midiSpeed        = document.getElementById('midiSpeed');
+const midiSpeedText    = document.getElementById('midiSpeedText');
+const midiStatus       = document.getElementById('midiStatus');
+const midiLoop         = document.getElementById('midiLoop');
+
+let midiSong = null;
+let midiPlaying = false;
+let midiTimer = 0;
+let midiIndex = 0;
+let midiSongTime = 0;
+let midiLastPerf = 0;
+let midiSerial = 1;
+let midiLoopCount = 0;
+
+const midiPrograms = new Uint8Array(16);
+const midiChannelVolume = new Uint8Array(16).fill(127);
+const midiChannelExpression = new Uint8Array(16).fill(127);
+const midiHeldStacks = new Map();     /* "ch:note" -> [voice ids] */
+const midiIdToNote = new Map();       /* voice id -> {ch,note} */
+const midiDrumStacks = new Map();     /* rhythm bit -> active attenuation values */
+const midiSustainOn = new Array(16).fill(false);
+const midiSustainedIds = Array.from({length:16}, () => new Set());
+const midiChannelBend = new Float32Array(16);   /* semitones, ±2 range */
+let midiSemanticPlan = null;
+
+function midiSetStatus(s){
+  midiStatus.textContent = s;
+}
+
+function midiClamp(v, lo, hi){
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function velocityToOPLLVol(vel){
+  /*
+    OPLL volume is attenuation:
+    0 = loudest, 15 = quietest.
+  */
+  vel = midiClamp(vel | 0, 1, 127);
+  return midiClamp(Math.round((127 - vel) / 127 * 15), 0, 15);
+}
+
+function midiEffectiveVelocity(ch, vel){
+  vel = midiClamp(vel | 0, 1, 127);
+  const volume = midiChannelVolume[ch & 15] || 0;
+  const expression = midiChannelExpression[ch & 15] || 0;
+  return midiClamp(Math.round((vel * volume * expression) / (127 * 127)), 1, 127);
+}
+
+function midiDecodeText(bytes, start, len){
+  const slice = bytes.subarray(start, start + len);
+  try {
+    return new TextDecoder("utf-8").decode(slice).replace(/\0/g, " ").trim();
+  } catch (err){
+    let s = "";
+    for (const b of slice) s += String.fromCharCode(b);
+    return s.replace(/\0/g, " ").trim();
+  }
+}
+
+function gmProgramIsBass(program){
+  const p = program | 0;
+  return p >= 32 && p <= 39;
+}
+
+function gmProgramToOPLL(program){
+  /*
+    program is zero-based General MIDI program number.
+    YM2413 instruments:
+    0 custom, 1 violin, 2 guitar, 3 piano, 4 flute, 5 clarinet,
+    6 oboe, 7 trumpet, 8 organ, 9 horn, 10 synth, 11 harpsichord,
+    12 vibraphone, 13 synth bass, 14 acoustic bass, 15 electric guitar
+  */
+
+  const p = program | 0;
+
+  /* Pianos */
+  if (p >= 0 && p <= 7) return 3;
+
+  /* Chromatic percussion */
+  if (p >= 8 && p <= 15) {
+    if (p === 11) return 12;       /* vibes */
+    return 11;                     /* mallets / harpsichord-ish */
+  }
+
+  /* Organs */
+  if (p >= 16 && p <= 23) return 8;
+
+  /* Guitars */
+  if (p >= 24 && p <= 31) return p >= 27 ? 15 : 2;
+
+  /* Basses */
+  if (gmProgramIsBass(p)) {
+    if (p === 32 || p === 33) return 14;
+    return 13;
+  }
+
+  /* Strings / ensemble */
+  if (p >= 40 && p <= 55) return 1;
+
+  /* Brass */
+  if (p >= 56 && p <= 63) return p >= 60 ? 9 : 7;
+
+  /* Reeds */
+  if (p >= 64 && p <= 71) return 5;
+
+  /* Pipes */
+  if (p >= 72 && p <= 79) return p >= 68 ? 6 : 4;
+
+  /* Synth lead */
+  if (p >= 80 && p <= 87) return 10;
+
+  /* Synth pad / effects */
+  if (p >= 88 && p <= 103) return 10;
+
+  /* Ethnic / percussive / sound effects */
+  if (p >= 104 && p <= 119) return 12;
+
+  return 10;
+}
+
+function midiNoteKey(ch, note){
+  return ch + ":" + note;
+}
+
+function gmDrumToOPLLBit(note){
+  switch (note | 0){
+    case 35: case 36:
+      return 0x10;                 /* bass drum */
+    case 38: case 39: case 40:
+      return 0x08;                 /* snare */
+    case 41: case 43: case 45: case 47: case 48: case 50:
+      return 0x04;                 /* tom */
+    case 42: case 44: case 46:
+      return 0x01;                 /* hi-hat */
+    case 49: case 51: case 52: case 55: case 57: case 59:
+      return 0x02;                 /* top cymbal */
+    default:
+      return 0;
+  }
+}
+
+function rhythmBitToIndex(bit){
+  switch (bit){
+    case 0x10: return 0;          /* BD */
+    case 0x01: return 1;          /* HH */
+    case 0x04: return 2;          /* TOM */
+    case 0x08: return 3;          /* SD */
+    case 0x02: return 4;          /* CY */
+    default: return -1;
+  }
+}
+
+const rhythmAttn = new Uint8Array([0,0,0,0,0]); /* BD, HH, TOM, SD, CY */
+
+function writeRhythmAttenuation(){
+  qwrite(0x36, (chip.inst[6] << 4) | (rhythmAttn[0] & 0x0f));
+  qwrite(0x37, ((rhythmAttn[1] & 0x0f) << 4) | (rhythmAttn[3] & 0x0f));
+  qwrite(0x38, ((rhythmAttn[2] & 0x0f) << 4) | (rhythmAttn[4] & 0x0f));
+}
+
+function setRhythmDrumAttn(bit, attn){
+  const idx = rhythmBitToIndex(bit);
+  if (idx < 0) return;
+
+  rhythmAttn[idx] = midiClamp(attn | 0, 0, 15);
+  writeRhythmAttenuation();
+}
+
+function midiHeldDrumBits(){
+  let bits = 0;
+  for (const [bit, stack] of midiDrumStacks.entries()){
+    if (stack.length) bits |= bit;
+  }
+  return bits;
+}
+
+function midiDrumNoteOn(ch, note, vel){
+  const bit = gmDrumToOPLLBit(note);
+
+  startAudio();
+  apuDrumNoteOn(ch, note, vel);
+
+  if (bit){
+    const effVel = midiEffectiveVelocity(ch, vel);
+    const drumPlan = midiLookupPlan(ch, midiPrograms[ch] & 127);
+    const attn = drumPlan && drumPlan.intent === "percussion" ?
+      midiSemanticAttenuation(drumPlan, effVel) :
+      velocityToOPLLVol(effVel);
+    let stack = midiDrumStacks.get(bit);
+    if (!stack){
+      stack = [];
+      midiDrumStacks.set(bit, stack);
+    }
+    stack.push(attn);
+    setRhythmDrumAttn(bit, Math.min(...stack));
+    setRhythmReg(0x20 | midiHeldDrumBits());
+  }
+}
+
+function midiDrumNoteOff(note){
+  const bit = gmDrumToOPLLBit(note);
+  if (!bit) return;
+
+  const stack = midiDrumStacks.get(bit);
+  if (!stack || !stack.length) return;
+
+  stack.pop();
+  if (stack.length){
+    setRhythmDrumAttn(bit, Math.min(...stack));
+  } else {
+    midiDrumStacks.delete(bit);
+  }
+
+  setRhythmReg((rhythmReg & 0x20) | midiHeldDrumBits());
+}
+
+function midiAllDrumsOff(){
+  midiDrumStacks.clear();
+  setRhythmReg(rhythmReg & 0x20);
+  apuStopDrums();
+}
+
+function midiNoteOn(ch, note, vel){
+  if (ch === 9){
+    midiDrumNoteOn(ch, note, vel);
+    return;
+  }
+
+  note = midiClamp(note | 0, 0, 127);
+  vel = midiClamp(vel | 0, 1, 127);
+
+  /* Semantic mapper is mandatory: plan drives patch/volume, GM family map is fallback only. */
+  const sourceProgram = midiPrograms[ch] & 127;
+  const plan = midiLookupPlan(ch, sourceProgram);
+  const effVel = midiEffectiveVelocity(ch, vel);
+  const inst = plan ? plan.inst : gmProgramToOPLL(sourceProgram);
+  const vol = plan ? midiSemanticAttenuation(plan, effVel) : velocityToOPLLVol(effVel);
+
+  const id = "midi:" + (midiSerial++);
+
+  const startedId = noteOn(note, {
+    id,
+    inst,
+    vol,
+    bend: midiChannelBend[ch & 15] || 0,
+    program: sourceProgram,
+    useProgramDuty: true,
+    apuEligible: !!(plan && plan.apuEligible),
+    apuIntent: plan ? plan.intent : null
+  });
+
+  if (!startedId) return;
+
+  const key = midiNoteKey(ch, note);
+  let stack = midiHeldStacks.get(key);
+  if (!stack){
+    stack = [];
+    midiHeldStacks.set(key, stack);
+  }
+
+  stack.push(id);
+  midiIdToNote.set(id, { ch, note });
+}
+
+function midiNoteOff(ch, note){
+  if (ch === 9){
+    midiDrumNoteOff(note);
+    return;
+  }
+
+  const key = midiNoteKey(ch, note);
+  const stack = midiHeldStacks.get(key);
+
+  if (!stack || !stack.length) return;
+
+  const id = stack.pop();
+
+  if (!stack.length){
+    midiHeldStacks.delete(key);
+  }
+
+  if (midiSustainOn[ch & 15]){
+    /* pedal down: defer the release until CC64 goes low */
+    midiSustainedIds[ch & 15].add(id);
+    return;
+  }
+
+  midiIdToNote.delete(id);
+
+  noteOff(note, { id });
+}
+
+function midiReleaseSustained(ch){
+  ch &= 15;
+  for (const id of midiSustainedIds[ch]){
+    const ref = midiIdToNote.get(id);
+    if (ref){
+      midiIdToNote.delete(id);
+      noteOff(ref.note, { id });
+    }
+  }
+  midiSustainedIds[ch].clear();
+}
+
+function midiApplyChannelBend(ch){
+  ch &= 15;
+  const bend = midiChannelBend[ch] || 0;
+
+  for (const [id, ref] of midiIdToNote.entries()){
+    if (ref.ch !== ch) continue;
+
+    const fmCh = voices.findIndex(v => v && v.id === id);
+    if (fmCh >= 0){
+      const v = voices[fmCh];
+      const {block, fnum} = noteToFB(v.midi + bend);
+      const sus = v.reg20 & 0x20;
+      const reg20 = ((fnum >> 8) & 1) | (block << 1) | sus;
+      v.reg20 = reg20;
+      qwrite(0x10 + fmCh, fnum & 0xff);
+      qwrite(0x20 + fmCh, reg20 | 0x10);          /* keep KON high, retune only */
+    }
+
+    apuApplyBendForId(id, bend);
+  }
+}
+
+function midiResetChannelControllers(ch){
+  ch &= 15;
+  midiChannelVolume[ch] = 127;
+  midiChannelExpression[ch] = 127;
+  midiChannelBend[ch] = 0;
+  midiSustainOn[ch] = false;
+  midiReleaseSustained(ch);
+  midiApplyChannelBend(ch);
+}
+
+function midiResetAllControllerState(){
+  midiChannelVolume.fill(127);
+  midiChannelExpression.fill(127);
+  midiChannelBend.fill(0);
+  midiSustainOn.fill(false);
+  for (const set of midiSustainedIds) set.clear();
+}
+
+function midiAllImportedNotesOff(){
+  for (const [id, ref] of midiIdToNote.entries()){
+    noteOff(ref.note, { id });
+  }
+
+  midiHeldStacks.clear();
+  midiIdToNote.clear();
+  midiResetAllControllerState();
+  midiAllDrumsOff();
+}
+
+function midiAllChannelNotesOff(ch){
+  ch &= 15;
+  if (ch === 9){
+    midiAllDrumsOff();
+    return;
+  }
+
+  for (const [id, ref] of Array.from(midiIdToNote.entries())){
+    if (ref.ch !== ch) continue;
+    noteOff(ref.note, { id });
+    midiIdToNote.delete(id);
+  }
+
+  midiSustainOn[ch] = false;
+  midiSustainedIds[ch].clear();
+
+  const prefix = ch + ":";
+  for (const key of Array.from(midiHeldStacks.keys())){
+    if (key.startsWith(prefix)) midiHeldStacks.delete(key);
+  }
+}
+
+function readVLQ(bytes, state){
+  let v = 0;
+
+  for (let i = 0; i < 4; i++){
+    if (state.pos >= bytes.length) throw new Error("Unexpected EOF in variable-length value.");
+
+    const b = bytes[state.pos++];
+    v = (v << 7) | (b & 0x7f);
+
+    if (!(b & 0x80)) return v;
+  }
+
+  return v;
+}
+
+function midiProgramFamily(program){
+  const p = program | 0;
+  if (p >= 0 && p <= 7) return "piano";
+  if (p >= 8 && p <= 15) return "mallet";
+  if (p >= 16 && p <= 23) return "organ";
+  if (p >= 24 && p <= 31) return "guitar";
+  if (p >= 32 && p <= 39) return "bass";
+  if (p >= 40 && p <= 55) return "strings";
+  if (p >= 56 && p <= 63) return "brass";
+  if (p >= 64 && p <= 71) return "reed";
+  if (p >= 72 && p <= 79) return "pipe";
+  if (p >= 80 && p <= 87) return "synthLead";
+  if (p >= 88 && p <= 95) return "synthPad";
+  if (p >= 96 && p <= 103) return "synthFx";
+  if (p >= 104 && p <= 111) return "ethnic";
+  if (p >= 112 && p <= 119) return "percussive";
+  return "fx";
+}
+
+function midiMedian(values){
+  if (!values.length) return 0;
+  const a = values.slice().sort((x, y) => x - y);
+  return a[a.length >> 1];
+}
+
+function midiPartMetaText(trackMetas, track){
+  const meta = trackMetas[track];
+  if (!meta) return "";
+  return meta.text.join(" ");
+}
+
+function midiEnsurePart(parts, ch, program, track, trackMetas){
+  const key = ch + ":" + program;
+  let part = parts.get(key);
+  if (!part){
+    part = {
+      key,
+      ch,
+      program,
+      family: midiProgramFamily(program),
+      tracks: new Set(),
+      metaTokens: new Set(),
+      notes: [],
+      velocities: [],
+      durations: [],
+      bendEvents: 0,
+      controls: new Set(),
+      firstT: Infinity,
+      lastT: 0,
+      active: 0,
+      maxPoly: 0,
+      singleStarts: 0,
+      overlapStarts: 0
+    };
+    parts.set(key, part);
+  }
+
+  part.tracks.add(track);
+  const metaText = midiPartMetaText(trackMetas, track);
+  if (metaText) part.metaTokens.add(metaText);
+  return part;
+}
+
+function midiInferIntent(part){
+  const meta = Array.from(part.metaTokens).join(" ").toLowerCase();
+  const median = part.median || 60;
+  const max = part.maxNote || median;
+  const min = part.minNote || median;
+  const mono = part.monoRatio || 0;
+  const fam = part.family;
+  const longNotes = part.avgDuration >= 0.75;
+  const s = { percussion:0, bass:0, melody:0, chord:0, pad:0, fx:0 };
+
+  if (part.ch === 9) s.percussion += 8;
+  if (/\bdrum|perc|kit|kick|snare|hat|tom|cymbal\b/.test(meta)) s.percussion += 5;
+  if (fam === "percussive") s.percussion += 2;
+
+  if (fam === "bass") s.bass += 4;
+  if (/\bbass|sub|contra|low\b/.test(meta)) s.bass += 5;
+  if (median <= 52) s.bass += 3;
+  if (min <= 43) s.bass += 2;
+  if (mono >= 0.75) s.bass += 2;
+  if (part.maxPoly <= 2) s.bass += 1;
+
+  if (/\blead|solo|melody|mel|vox|vocal|voice|sax|flute|oboe\b/.test(meta)) s.melody += 5;
+  if (mono >= 0.75) s.melody += 3;
+  if (max >= 67) s.melody += 2;
+  if (median >= 55 && median <= 84) s.melody += 2;
+  if (part.bendEvents > 0) s.melody += 1;
+  if (fam === "synthLead" || fam === "pipe" || fam === "reed" || fam === "brass") s.melody += 2;
+
+  if (part.maxPoly >= 3) s.chord += 5;
+  if (/\bchord|comp|keys|piano|organ|guitar|rhythm\b/.test(meta)) s.chord += 3;
+  if (fam === "piano" || fam === "organ" || fam === "guitar" || fam === "mallet") s.chord += 2;
+
+  if (/\bpad|strings|string|choir|ensemble|warm|slow\b/.test(meta)) s.pad += 4;
+  if (longNotes && part.maxPoly >= 2) s.pad += 3;
+  if (fam === "strings" || fam === "synthPad") s.pad += 3;
+
+  if (/\bfx|sfx|noise|sweep|hit|atmo|soundtrack\b/.test(meta)) s.fx += 5;
+  if (fam === "synthFx" || fam === "fx" || fam === "ethnic") s.fx += 2;
+  if (part.noteCount <= 3 && (max - min) > 24) s.fx += 2;
+
+  if (s.bass >= s.melody && s.bass >= s.chord && s.bass >= s.pad && s.bass >= 5) return "bass";
+  return Object.entries(s).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function midiInferGenre(parts){
+  const score = { pop:1, rock:0, chiptune:0, orchestral:0, electronic:0 };
+  let hasDrums = false;
+  let hasBass = false;
+  let guitarCount = 0;
+  let synthCount = 0;
+  let orchestralCount = 0;
+
+  for (const part of parts){
+    const meta = Array.from(part.metaTokens).join(" ").toLowerCase();
+    if (/\bchip|chiptune|nes|famicom|2a03|vrc7|opll|ym2413|game\b/.test(meta)) score.chiptune += 6;
+    if (/\brock|metal|guitar|dist|overdrive\b/.test(meta)) score.rock += 3;
+    if (/\belectro|edm|techno|synth|dance|trance\b/.test(meta)) score.electronic += 3;
+    if (/\borch|strings|violin|brass|woodwind|ensemble\b/.test(meta)) score.orchestral += 3;
+    if (/\bverse|chorus|vocal|vox|lyrics\b/.test(meta)) score.pop += 2;
+
+    if (part.intent === "percussion") hasDrums = true;
+    if (part.intent === "bass") hasBass = true;
+    if (part.family === "guitar") guitarCount++;
+    if (part.family === "synthLead" || part.family === "synthPad" || part.family === "synthFx") synthCount++;
+    if (part.family === "strings" || part.family === "brass" || part.family === "reed" || part.family === "pipe") orchestralCount++;
+  }
+
+  if (hasDrums && hasBass && guitarCount) score.rock += 4;
+  if (synthCount >= 2) score.electronic += 4;
+  if (orchestralCount >= 3) score.orchestral += 4;
+  if (parts.length <= 4 && synthCount >= 1 && hasBass) score.chiptune += 2;
+
+  return Object.entries(score).sort((a, b) => b[1] - a[1])[0][0];
+}
+
+function midiMapIntentToOPLL(part, genre){
+  const high = (part.median || 60) >= 67;
+  const fam = part.family;
+
+  if (part.intent === "bass"){
+    if (genre === "electronic" || genre === "chiptune" || genre === "rock") return 13;
+    return 14;
+  }
+
+  if (part.intent === "melody"){
+    if (genre === "rock") return fam === "guitar" ? 15 : (high ? 7 : 9);
+    if (genre === "orchestral") return high ? 6 : 1;
+    if (genre === "chiptune") return high ? 4 : 10;
+    if (genre === "electronic") return 10;
+    return high ? 4 : 5;
+  }
+
+  if (part.intent === "chord"){
+    if (genre === "rock") return fam === "guitar" ? 15 : 8;
+    if (genre === "electronic") return 10;
+    if (genre === "chiptune") return fam === "organ" ? 8 : 3;
+    if (genre === "orchestral") return 1;
+    return fam === "organ" ? 8 : 3;
+  }
+
+  if (part.intent === "pad"){
+    if (genre === "orchestral") return high ? 9 : 1;
+    if (genre === "rock") return 8;
+    return 10;
+  }
+
+  return 12;
+}
+
+function midiRoleGain(part, genre){
+  const gain = {
+    percussion: 1.15,
+    bass: genre === "rock" ? 1.12 : 1.05,
+    melody: 1.10,
+    chord: 0.72,
+    pad: 0.52,
+    fx: 0.44
+  }[part.intent] || 0.75;
+
+  let offset = 0;
+  if (part.intent === "bass" || part.intent === "melody") offset -= 1;
+  if (part.intent === "chord") offset += part.density > 7 ? 2 : 1;
+  if (part.intent === "pad") offset += 3;
+  if (part.intent === "fx") offset += 3;
+  return { gain, offset };
+}
+
+function midiBuildPartStats(part){
+  part.noteCount = part.notes.length;
+  part.minNote = part.noteCount ? Math.min(...part.notes) : 60;
+  part.maxNote = part.noteCount ? Math.max(...part.notes) : 60;
+  part.median = part.noteCount ? midiMedian(part.notes) : 60;
+  part.avgVel = part.velocities.length ?
+    part.velocities.reduce((a, b) => a + b, 0) / part.velocities.length : 80;
+  part.avgDuration = part.durations.length ?
+    part.durations.reduce((a, b) => a + b, 0) / part.durations.length : 0.15;
+  const span = Math.max(0.05, part.lastT - part.firstT);
+  part.density = part.noteCount / span;
+  part.monoRatio = part.noteCount ? part.singleStarts / part.noteCount : 0;
+}
+
+function buildMidiSemanticPlan(events, trackMetas, duration){
+  const parts = new Map();
+  const channelProgram = new Uint8Array(16);
+  const active = Array.from({length:16}, () => new Map());
+
+  for (const ev of events){
+    const ch = ev.ch & 15;
+    if (ev.kind === "program"){
+      channelProgram[ch] = ev.program & 127;
+      continue;
+    }
+
+    if (ev.kind === "control"){
+      const part = midiEnsurePart(parts, ch, channelProgram[ch], ev.track || 0, trackMetas);
+      part.controls.add(ev.controller & 127);
+      continue;
+    }
+
+    if (ev.kind === "bend"){
+      const part = midiEnsurePart(parts, ch, channelProgram[ch], ev.track || 0, trackMetas);
+      part.bendEvents++;
+      continue;
+    }
+
+    if (ev.kind === "noteon"){
+      const program = channelProgram[ch];
+      const part = midiEnsurePart(parts, ch, program, ev.track || 0, trackMetas);
+      part.notes.push(ev.note & 127);
+      part.velocities.push(ev.vel & 127);
+      part.firstT = Math.min(part.firstT, ev.t || 0);
+      part.lastT = Math.max(part.lastT, ev.t || 0);
+      if (part.active <= 0) part.singleStarts++;
+      else part.overlapStarts++;
+      part.active++;
+      part.maxPoly = Math.max(part.maxPoly, part.active);
+
+      const noteKey = ev.note & 127;
+      let stack = active[ch].get(noteKey);
+      if (!stack){
+        stack = [];
+        active[ch].set(noteKey, stack);
+      }
+      stack.push({ part, t: ev.t || 0 });
+      continue;
+    }
+
+    if (ev.kind === "noteoff"){
+      const noteKey = ev.note & 127;
+      const stack = active[ch].get(noteKey);
+      if (!stack || !stack.length) continue;
+      const held = stack.pop();
+      held.part.active = Math.max(0, held.part.active - 1);
+      held.part.lastT = Math.max(held.part.lastT, ev.t || held.t);
+      held.part.durations.push(Math.max(0.02, (ev.t || held.t) - held.t));
+    }
+  }
+
+  const partList = Array.from(parts.values()).filter(p => p.notes.length);
+  for (const part of partList){
+    part.active = 0;
+    midiBuildPartStats(part);
+    part.intent = midiInferIntent(part);
+  }
+
+  const genre = midiInferGenre(partList);
+  const byChannelProgram = new Map();
+  const byChannel = new Map();
+  const priority = { percussion:100, bass:90, melody:80, chord:55, pad:40, fx:20 };
+
+  for (const part of partList){
+    const role = midiRoleGain(part, genre);
+    const plan = {
+      ch: part.ch,
+      program: part.program,
+      intent: part.intent,
+      genre,
+      inst: midiMapIntentToOPLL(part, genre),
+      roleGain: role.gain,
+      attnOffset: role.offset,
+      apuEligible: part.intent === "bass",
+      meta: Array.from(part.metaTokens).join(" "),
+      median: part.median,
+      density: part.density,
+      priority: (priority[part.intent] || 10) + Math.min(20, part.noteCount / 8)
+    };
+
+    byChannelProgram.set(part.key, plan);
+    const old = byChannel.get(part.ch);
+    if (!old || plan.priority > old.priority) byChannel.set(part.ch, plan);
+  }
+
+  return {
+    genre,
+    parts: partList,
+    byChannelProgram,
+    byChannel,
+    duration
+  };
+}
+
+function midiLookupPlan(ch, program){
+  if (!midiSemanticPlan) return null;
+  return midiSemanticPlan.byChannelProgram.get((ch & 15) + ":" + (program & 127)) ||
+    midiSemanticPlan.byChannel.get(ch & 15) ||
+    null;
+}
+
+function midiSemanticAttenuation(plan, effVel){
+  const gain = plan ? plan.roleGain : 1;
+  const offset = plan ? plan.attnOffset : 0;
+  const norm = midiClamp((effVel / 127) * gain, 0.02, 1);
+  return midiClamp(Math.round(15 - 15 * Math.sqrt(norm)) + offset, 0, 15);
+}
+
+function parseMIDI(arrayBuffer){
+  const bytes = new Uint8Array(arrayBuffer);
+  const st = { pos:0 };
+
+  function need(n){
+    if (st.pos + n > bytes.length) throw new Error("Unexpected EOF.");
+  }
+
+  function u8(){
+    need(1);
+    return bytes[st.pos++];
+  }
+
+  function u16(){
+    need(2);
+    const v = (bytes[st.pos] << 8) | bytes[st.pos + 1];
+    st.pos += 2;
+    return v;
+  }
+
+  function u32(){
+    need(4);
+    const v =
+      (bytes[st.pos] << 24) |
+      (bytes[st.pos + 1] << 16) |
+      (bytes[st.pos + 2] << 8) |
+      bytes[st.pos + 3];
+
+    st.pos += 4;
+    return v >>> 0;
+  }
+
+  function str4(){
+    need(4);
+    const s = String.fromCharCode(
+      bytes[st.pos],
+      bytes[st.pos + 1],
+      bytes[st.pos + 2],
+      bytes[st.pos + 3]
+    );
+    st.pos += 4;
+    return s;
+  }
+
+  if (str4() !== "MThd") throw new Error("Not a Standard MIDI File.");
+
+  const headerLen = u32();
+  if (headerLen < 6) throw new Error("Bad MIDI header.");
+
+  const format = u16();
+  const trackCount = u16();
+  const division = u16();
+
+  st.pos += headerLen - 6;
+
+  if (division & 0x8000){
+    throw new Error("SMPTE-time MIDI files are not supported. Use PPQ/TPQN MIDI.");
+  }
+
+  const ticksPerQuarter = division;
+
+  const raw = [];
+  const trackMetas = Array.from({length: trackCount}, () => ({
+    text: [],
+    names: [],
+    instruments: [],
+    lyrics: [],
+    markers: [],
+    cues: [],
+    channels: []
+  }));
+  let order = 0;
+
+  for (let tr = 0; tr < trackCount; tr++){
+    const id = str4();
+    const len = u32();
+
+    if (id !== "MTrk"){
+      st.pos += len;
+      continue;
+    }
+
+    const end = st.pos + len;
+    let tick = 0;
+    let running = 0;
+
+    while (st.pos < end){
+      tick += readVLQ(bytes, st);
+
+      let status = u8();
+
+      if (status < 0x80){
+        if (!running) throw new Error("Running status without previous status.");
+        st.pos--;
+        status = running;
+      } else if (status < 0xf0){
+        running = status;
+      }
+
+      if (status === 0xff){
+        const type = u8();
+        const mlen = readVLQ(bytes, st);
+
+        if (type === 0x2f){
+          st.pos += mlen;
+          break;
+        }
+
+        if (type === 0x51 && mlen === 3){
+          need(3);
+          const tempo =
+            (bytes[st.pos] << 16) |
+            (bytes[st.pos + 1] << 8) |
+            bytes[st.pos + 2];
+
+          raw.push({
+            tick,
+            order: order++,
+            track: tr,
+            kind: "tempo",
+            tempo
+          });
+        } else if (type === 0x01 || type === 0x02 || type === 0x03 || type === 0x04 ||
+                   type === 0x05 || type === 0x06 || type === 0x07) {
+          const text = midiDecodeText(bytes, st.pos, mlen);
+          if (text){
+            trackMetas[tr].text.push(text);
+            if (type === 0x03) trackMetas[tr].names.push(text);
+            else if (type === 0x04) trackMetas[tr].instruments.push(text);
+            else if (type === 0x05) trackMetas[tr].lyrics.push(text);
+            else if (type === 0x06) trackMetas[tr].markers.push(text);
+            else if (type === 0x07) trackMetas[tr].cues.push(text);
+          }
+        } else if (type === 0x20 && mlen === 1) {
+          trackMetas[tr].channels.push(bytes[st.pos] & 15);
+        }
+
+        st.pos += mlen;
+        continue;
+      }
+
+      if (status === 0xf0 || status === 0xf7){
+        const slen = readVLQ(bytes, st);
+        st.pos += slen;
+        continue;
+      }
+
+      const cmd = status & 0xf0;
+      const ch = status & 0x0f;
+
+      let d1 = 0;
+      let d2 = 0;
+
+      if (cmd === 0xc0 || cmd === 0xd0){
+        d1 = u8();
+      } else {
+        d1 = u8();
+        d2 = u8();
+      }
+
+      if (cmd === 0x90){
+        if (d2 === 0){
+          raw.push({
+            tick,
+            order: order++,
+            track: tr,
+            kind: "noteoff",
+            ch,
+            note: d1
+          });
+        } else {
+          raw.push({
+            tick,
+            order: order++,
+            track: tr,
+            kind: "noteon",
+            ch,
+            note: d1,
+            vel: d2
+          });
+        }
+      } else if (cmd === 0x80){
+        raw.push({
+          tick,
+          order: order++,
+          track: tr,
+          kind: "noteoff",
+          ch,
+          note: d1
+        });
+      } else if (cmd === 0xb0){
+        raw.push({
+          tick,
+          order: order++,
+          track: tr,
+          kind: "control",
+          ch,
+          controller: d1,
+          value: d2
+        });
+      } else if (cmd === 0xc0){
+        raw.push({
+          tick,
+          order: order++,
+          track: tr,
+          kind: "program",
+          ch,
+          program: d1
+        });
+      } else if (cmd === 0xe0){
+        raw.push({
+          tick,
+          order: order++,
+          track: tr,
+          kind: "bend",
+          ch,
+          value: ((d2 << 7) | d1) - 8192
+        });
+      }
+    }
+
+    st.pos = end;
+  }
+
+  raw.sort((a, b) => {
+    if (a.tick !== b.tick) return a.tick - b.tick;
+
+    /*
+      Put tempo before musical events at same tick.
+      Their absolute time is the same, but this makes following deltas correct.
+    */
+    if (a.kind === "tempo" && b.kind !== "tempo") return -1;
+    if (a.kind !== "tempo" && b.kind === "tempo") return 1;
+
+    return a.order - b.order;
+  });
+
+  let tempo = 500000; /* default 120 BPM */
+  let lastTick = 0;
+  let seconds = 0;
+  const events = [];
+
+  for (const ev of raw){
+    const dt = ev.tick - lastTick;
+
+    if (dt > 0){
+      seconds += (dt * tempo) / (ticksPerQuarter * 1000000);
+      lastTick = ev.tick;
+    }
+
+    if (ev.kind === "tempo"){
+      tempo = ev.tempo;
+      continue;
+    }
+
+    ev.t = seconds;
+    events.push(ev);
+  }
+
+  const noteEvents = events.filter(e => e.kind === "noteon" || e.kind === "noteoff");
+  const duration = events.length ? events[events.length - 1].t : 0;
+  const semanticPlan = buildMidiSemanticPlan(events, trackMetas, duration);
+
+  return {
+    format,
+    trackCount,
+    ticksPerQuarter,
+    trackMetas,
+    semanticPlan,
+    events,
+    noteEvents,
+    duration
+  };
+}
+
+function midiProcessEvent(ev){
+  switch (ev.kind){
+    case "program":
+      midiPrograms[ev.ch & 15] = ev.program & 127;
+      break;
+
+    case "control":
+      switch (ev.controller & 127){
+        case 7:
+          midiChannelVolume[ev.ch & 15] = ev.value & 127;
+          break;
+        case 11:
+          midiChannelExpression[ev.ch & 15] = ev.value & 127;
+          break;
+        case 64: {
+          const ch = ev.ch & 15;
+          const down = (ev.value & 127) >= 64;
+          midiSustainOn[ch] = down;
+          if (!down) midiReleaseSustained(ch);
+          break;
+        }
+        case 121:
+          midiResetChannelControllers(ev.ch & 15);
+          break;
+        case 120:
+        case 123:
+          midiAllChannelNotesOff(ev.ch & 15);
+          break;
+      }
+      break;
+
+    case "bend": {
+      const ch = ev.ch & 15;
+      midiChannelBend[ch] = (ev.value / 8192) * 2;   /* GM default ±2 semitones */
+      midiApplyChannelBend(ch);
+      break;
+    }
+
+    case "noteon":
+      midiNoteOn(ev.ch & 15, ev.note & 127, ev.vel & 127);
+      break;
+
+    case "noteoff":
+      midiNoteOff(ev.ch & 15, ev.note & 127);
+      break;
+  }
+}
+
+function midiRestartLoop(){
+  /* Release held notes, reset programs, wrap song clock to next pass. */
+  midiAllImportedNotesOff();
+  midiPrograms.fill(0);
+  midiResetAllControllerState();
+  midiSemanticPlan = midiSong ? midiSong.semanticPlan : null;
+  midiIndex = 0;
+  midiLoopCount++;
+
+  const dur = midiSong.duration || 0;
+  if (dur > 0){
+    midiSongTime -= dur;
+    if (midiSongTime < 0) midiSongTime = 0;
+  } else {
+    midiSongTime = 0;
+  }
+}
+
+function midiSchedule(){
+  if (!midiPlaying || !midiSong) return;
+
+  const now = performance.now();
+  const speed = (+midiSpeed.value || 100) / 100;
+
+  midiSongTime += ((now - midiLastPerf) / 1000) * speed;
+  midiLastPerf = now;
+
+  /* Process due events; if loop is on, wrap at end and keep going. */
+  let guard = 0;
+  while (guard++ < 10000){
+    while (
+      midiIndex < midiSong.events.length &&
+      midiSong.events[midiIndex].t <= midiSongTime + 0.003
+    ){
+      midiProcessEvent(midiSong.events[midiIndex]);
+      midiIndex++;
+    }
+
+    if (midiIndex < midiSong.events.length) break;
+
+    if (!midiLoop.checked){
+      midiStopPlayback(false);
+      midiSetStatus("Finished.");
+      return;
+    }
+
+    /* Zero-length / empty song would spin forever. */
+    if (!midiSong.duration || midiSong.duration <= 0){
+      midiStopPlayback(false);
+      midiSetStatus("Finished (cannot loop empty song).");
+      return;
+    }
+
+    midiRestartLoop();
+  }
+
+  if (midiIndex >= midiSong.events.length){
+    midiStopPlayback(false);
+    midiSetStatus("Finished.");
+    return;
+  }
+
+  const nextTime = midiSong.events[midiIndex].t;
+  const delayMs = Math.max(1, ((nextTime - midiSongTime) / speed) * 1000);
+
+  midiTimer = setTimeout(midiSchedule, Math.min(delayMs, 50));
+
+  const loopTag = midiLoop.checked
+    ? " · loop ×" + (midiLoopCount + 1)
+    : "";
+
+  midiSetStatus(
+    "Playing " +
+    midiIndex +
+    "/" +
+    midiSong.events.length +
+    " events" +
+    loopTag
+  );
+}
+
+function midiStartPlayback(){
+  if (!midiSong || !midiSong.events.length) return;
+
+  midiStopPlayback(true);
+
+  startAudio();
+
+  midiPrograms.fill(0);
+  midiResetAllControllerState();
+  midiIndex = 0;
+  midiSongTime = 0;
+  midiLastPerf = performance.now();
+  midiLoopCount = 0;
+  midiPlaying = true;
+  midiSemanticPlan = midiSong.semanticPlan || null;
+
+  midiPlayBtn.disabled = true;
+  midiStopBtn.disabled = false;
+
+  midiSetStatus(midiLoop.checked ? "Playing (loop on)..." : "Playing...");
+  midiSchedule();
+}
+
+function midiStopPlayback(resetStatus){
+  if (midiTimer){
+    clearTimeout(midiTimer);
+    midiTimer = 0;
+  }
+
+  midiPlaying = false;
+
+  midiAllImportedNotesOff();
+
+  if (midiSong){
+    midiPlayBtn.disabled = false;
+  }
+
+  midiStopBtn.disabled = true;
+
+  if (resetStatus && midiSong){
+    midiSetStatus(
+      "Loaded: " +
+      midiSong.noteEvents.length +
+      " note events · " +
+      midiSong.duration.toFixed(2) +
+      " sec."
+    );
+  }
+}
+
+midiSpeed.oninput = () => {
+  midiSpeedText.textContent = midiSpeed.value + "%";
+};
+
+midiPlayBtn.onclick = midiStartPlayback;
+
+midiStopBtn.onclick = () => {
+  midiStopPlayback(true);
+};
+
+midiFileInput.onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+
+  if (!file){
+    midiSong = null;
+    midiSemanticPlan = null;
+    midiPlayBtn.disabled = true;
+    midiStopBtn.disabled = true;
+    midiSetStatus("No MIDI loaded.");
+    return;
+  }
+
+  try {
+    midiStopPlayback(false);
+
+    const buf = await file.arrayBuffer();
+    midiSong = parseMIDI(buf);
+    midiSemanticPlan = midiSong.semanticPlan || null;
+
+    if (!midiSong.events.length){
+      midiPlayBtn.disabled = true;
+      midiSetStatus("MIDI loaded, but no playable events found.");
+      return;
+    }
+
+    midiPlayBtn.disabled = false;
+    midiStopBtn.disabled = true;
+
+    midiSetStatus(
+      "Loaded " +
+      file.name +
+      " · format " +
+      midiSong.format +
+      " · " +
+      midiSong.trackCount +
+      " tracks · " +
+      midiSong.noteEvents.length +
+      " note events · " +
+      (midiSemanticPlan ? midiSemanticPlan.parts.length + " semantic parts · " + midiSemanticPlan.genre + " · " : "") +
+      midiSong.duration.toFixed(2) +
+      " sec."
+    );
+  } catch (err){
+    midiSong = null;
+    midiSemanticPlan = null;
+    midiPlayBtn.disabled = true;
+    midiStopBtn.disabled = true;
+    midiSetStatus("MIDI error: " + err.message);
+    console.error(err);
+  }
+};
+
+
+/* piano */
+const kb = document.getElementById('kb');
+const BLACK = {1:1,3:1,6:1,8:1,10:1};
+const KEYHINTS = {0:'Z',1:'S',2:'X',3:'D',4:'C',5:'V',6:'G',7:'B',8:'H',9:'N',10:'J',11:'M',12:'Q',13:'2',14:'W',15:'3',16:'E',17:'R',18:'5',19:'T',20:'6',21:'Y',22:'7',23:'U',24:'I'};
+const keyEls = {};
+function baseMidi(){ return 12 * (+document.getElementById('oct').value + 1); }
+(function build(){
+  let wx = 0;
+  for (let s = 0; s <= 24; s++){
+    const el = document.createElement('div');
+    const black = BLACK[s % 12];
+    el.className = black ? 'bk' : 'wk';
+    if (black){ el.style.left = (wx - 14) + 'px'; }
+    else { el.style.left = wx + 'px'; wx += 45; }
+    el.innerHTML = `<div class="hint">${KEYHINTS[s]||''}</div>`;
+    el.dataset.s = s;
+    const dn = ev => { ev.preventDefault(); noteOn(baseMidi() + s); };
+    const up = () => noteOff(baseMidi() + s);
+    el.addEventListener('pointerdown', dn);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', up);
+    kb.appendChild(el);
+    keyEls[s] = el;
+  }
+  kb.style.width = wx + 'px'; kb.style.margin = '0 auto';
+})();
+function setKeyUI(midi, on){
+  const s = midi - baseMidi();
+  if (keyEls[s]) keyEls[s].classList.toggle('on', on);
+}
+const KEYMAP = {KeyZ:0,KeyS:1,KeyX:2,KeyD:3,KeyC:4,KeyV:5,KeyG:6,KeyB:7,KeyH:8,KeyN:9,KeyJ:10,KeyM:11,Comma:12,KeyL:13,Period:14,
+KeyQ:12,Digit2:13,KeyW:14,Digit3:15,KeyE:16,KeyR:17,Digit5:18,KeyT:19,Digit6:20,KeyY:21,Digit7:22,KeyU:23,KeyI:24};
+const held = {};
+addEventListener('keydown', e => {
+  if (e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const s = KEYMAP[e.code];
+  if (s !== undefined && !held[e.code]){ held[e.code] = baseMidi() + s; noteOn(held[e.code]); }
+});
+addEventListener('keyup', e => {
+  if (held[e.code] !== undefined){ noteOff(held[e.code]); delete held[e.code]; }
+});
+
+/* corrscope — master + channel feeds (same trigger algorithm) */
+const VIEW = 840, HALF = VIEW >> 1, SEARCH = 2048, FINE = 64;
+const CH_SCOPE_COLORS = ['#5ad06e','#5ab8d0','#d0b85a','#d05a8a','#8a5ad0','#5ad0b0','#d07a5a','#7ad05a','#d05ad0'];
+const APU_SCOPE_COLORS = ['#e0a34a','#5ad06e','#5ab8d0','#d05a8a','#d0b85a'];
+
+function makeCorrScope(canvas, buf, color){
+  const ctx2d = canvas.getContext('2d');
+  const prev = new Float32Array(VIEW);
+  return {
+    canvas, ctx: ctx2d, buf, prev, color: color || '#5ad06e',
+    findTrigger(end){
+      /* DC estimate over the search zone (output has a small +1 DC bias) */
+      let mean = 0;
+      for (let i = 0; i < SEARCH; i += 8) mean += this.buf[(end - i) & SCOPE_MASK];
+      mean /= (SEARCH / 8);
+
+      /* coarse: newest rising mean-crossing, scanning backward */
+      let zc = -1;
+      for (let i = 0; i < SEARCH; i++){
+        const idx = end - HALF - i;
+        const a = this.buf[(idx - 1) & SCOPE_MASK], b = this.buf[idx & SCOPE_MASK];
+        if (a <= mean && b > mean){ zc = idx; break; }
+      }
+      if (zc < 0) return end - VIEW;               /* silence/noise: free-run */
+
+      /* fine: shift ±FINE, maximize correlation with previous frame */
+      let best = zc, bestScore = -Infinity;
+      for (let off = -FINE; off <= FINE; off++){
+        let s = 0;
+        for (let k = 0; k < VIEW; k += 4)          /* stride 4 keeps it cheap */
+          s += this.prev[k] * this.buf[(zc + off - HALF + k) & SCOPE_MASK];
+        if (s > bestScore){ bestScore = s; best = zc + off; }
+      }
+      return best - HALF;                          /* center trigger on screen */
+    },
+    draw(endPos){
+      const start = this.findTrigger(endPos);
+      for (let k = 0; k < VIEW; k++)
+        this.prev[k] = this.buf[(start + k) & SCOPE_MASK];
+      this.ctx.fillStyle = '#07090c';
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      this.ctx.strokeStyle = this.color;
+      this.ctx.beginPath();
+      const mid = this.canvas.height / 2;          /* master used 35 on h=70 */
+      for (let x = 0; x < VIEW; x++){
+        const y = mid - this.prev[x] * 128;
+        x ? this.ctx.lineTo(x, y) : this.ctx.moveTo(x, y);
+      }
+      this.ctx.stroke();
+    }
+  };
+}
+
+const masterScope = makeCorrScope(document.getElementById('scope'), scopeBuf, '#5ad06e');
+
+const chScopeGrid = document.getElementById('chScopes');
+const chScopes = [];
+for (let c = 0; c < CHANNEL_COUNT; c++){
+  const wrap = document.createElement('div');
+  wrap.className = 'ch-scope';
+  const chLabel = c === 6 ? 'CH6 / BD' : c === 7 ? 'CH7 / HH+SD' : c === 8 ? 'CH8 / TOM+CY' : 'CH' + c;
+  wrap.innerHTML =
+    `<div class="scope-head"><span style="color:${CH_SCOPE_COLORS[c]}">${chLabel}</span>` +
+    `<span style="color:var(--dim);font-size:10px">reg $1${c}/$2${c}/$3${c}</span></div>`;
+  const cv = document.createElement('canvas');
+  cv.width = 840; cv.height = 70;
+  wrap.appendChild(cv);
+  chScopeGrid.appendChild(wrap);
+  chScopes.push(makeCorrScope(cv, chScopeBuf[c], CH_SCOPE_COLORS[c]));
+}
+
+const apuScopeGrid = document.getElementById('apuScopes');
+const apuScopes = [];
+for (let c = 0; c < APU_COUNT; c++){
+  const wrap = document.createElement('div');
+  wrap.className = 'ch-scope';
+  wrap.innerHTML =
+    `<div class="scope-head"><span style="color:${APU_SCOPE_COLORS[c]}">${APU_NAMES[c]}</span>` +
+    `<span style="color:var(--dim);font-size:10px">2A03 DAC</span></div>`;
+  const cv = document.createElement('canvas');
+  cv.width = 840; cv.height = 70;
+  wrap.appendChild(cv);
+  apuScopeGrid.appendChild(wrap);
+  apuScopes.push(makeCorrScope(cv, apuScopeBuf[c], APU_SCOPE_COLORS[c]));
+}
+
+(function draw(){
+  requestAnimationFrame(draw);
+  const pos = scopePos;
+  masterScope.draw(pos);
+  for (let c = 0; c < CHANNEL_COUNT; c++) chScopes[c].draw(pos);
+  for (let c = 0; c < APU_COUNT; c++) apuScopes[c].draw(pos);
+})();
+</script>
+
+
+</body></html>
